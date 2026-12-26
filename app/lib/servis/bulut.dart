@@ -181,6 +181,7 @@ class Bulut extends Notifier<BulutDurum> {
 
   /// Çıkışta veriler telefonda kalır, eşitleme durur.
   Future<void> cikis() async {
+    await _hemenGonder();
     await _durdur();
     await _depo.ayar.remove('aileId');
     await _depo.ayar.remove('sonEsitleme');
@@ -213,6 +214,7 @@ class Bulut extends Notifier<BulutDurum> {
 
   Future<String> davetOlustur() async {
     if (state.uye >= 2) throw const BulutHatasi('Ailenizde zaten iki ebeveyn var.');
+    await _hemenGonder();
     const h = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
     final r = Random.secure();
     final kod = [for (var i = 0; i < 8; i++) h[r.nextInt(h.length)]].join();
@@ -412,6 +414,18 @@ class Bulut extends Notifier<BulutDurum> {
   void esitle() {
     _bekle?.cancel();
     _bekle = Timer(const Duration(milliseconds: 700), _gonder);
+  }
+
+  /// Bekleyen kayıtları beklemeden gönderir (çıkış ve davet öncesi). İnternet yoksa kayıtlar telefonda kalır.
+  Future<void> _hemenGonder() async {
+    _bekle?.cancel();
+    try {
+      final s = Stopwatch()..start();
+      while (_calisiyor && s.elapsed.inSeconds < 15) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      }
+      await _gonder().timeout(const Duration(seconds: 15));
+    } catch (_) {}
   }
 
   Future<void> _gonder() async {
