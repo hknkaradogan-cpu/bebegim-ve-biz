@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function girisli() { return request.auth != null; }
+    function aile(fid) { return get(/databases/$(db)/documents/families/$(fid)).data; }
+    function uye(fid) { return girisli() && request.auth.uid in aile(fid).members; }
+    function yonetici() {
+      return girisli() && request.auth.token.email_verified == true
+        && exists(/databases/$(db)/documents/admins/$(request.auth.token.email));
+    }
+    function davet(kod) { return get(/databases/$(db)/documents/invites/$(kod)).data; }
+
+    match /users/{uid} {
+      allow read, write: if girisli() && request.auth.uid == uid;
+    }
+
+    match /families/{fid} {
+      allow get: if girisli() && request.auth.uid in resource.data.members;
+      allow create: if girisli() && request.resource.data.members == [request.auth.uid];
+      // Davet koduyla ikinci ebeveyn katılır. Aile en fazla iki kişidir.
+      allow update: if girisli()
+        && !(request.auth.uid in resource.data.members)
+        && resource.data.members.size() == 1
+        && request.resource.data.members == resource.data.members.concat([request.auth.uid])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'inviteCode'])
+        && davet(request.resource.data.inviteCode).familyId == fid
+        && davet(request.resource.data.inviteCode).expiresAt > request.time;
+      // Üye yalnızca kendisini çıkarabilir.
+      allow update: if girisli()
+        && request.auth.uid in resource.data.members
+        && resource.data.members.size() == 2
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+        && request.resource.data.members == resource.data.members.removeAll([request.auth.uid]);
+      allow delete: if girisli() && resource.data.members == [request.auth.uid];
+
+      match /items/{id} {
+        allow read, delete: if uye(fid);
+        allow create, update: if uye(fid) && request.resource.data.g == request.time;
+      }
+      match /photos/{id} {
+        allow read, delete: if uye(fid);
+        allow create, update: if uye(fid) && request.resource.data.b is bytes
+          && request.resource.data.b.size() < 900000;
+      }
+    }
+
+    match /invites/{kod} {
+      allow get: if girisli();
+      allow create: if kod.size() >= 8 && uye(request.resource.data.familyId)
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.expiresAt <= request.time + duration.value(2, 'd');
+      allow delete: if girisli() && resource.data.createdBy == request.auth.uid;
+    }
+
+    match /content/{id} {
+      allow read: if girisli();
+      allow write: if yonetici();
+    }
+    match /admins/{eposta} {
+      allow get: if girisli() && request.auth.token.email == eposta;
+    }
+  }
+}

@@ -1,2 +1,22 @@
-# bebegim-ve-biz
-Bebeğim ve Biz – aile ve bebek asistanı
+# Bebeğim ve Biz
+
+*Birlikte büyüyoruz, her anı saklıyoruz.* Anne ve baba için Türkçe bebek takip, aile ve anı uygulaması (Android ve iPhone).
+
+**Telefona kurmak için:** [son sürümdeki BebegimVeBiz.apk](https://github.com/hknkaradogan-cpu/bebegim-ve-biz/releases/latest) dosyasını indirin. Sonraki sürümler uygulamanın içinden kurulur.
+
+| Klasör | İçerik |
+|---|---|
+| `app/` | Flutter uygulaması (Riverpod, GoRouter, SQLite, Firebase) |
+| `firebase/` | Firestore güvenlik kuralları ve testleri |
+| `icerik/` | Yayındaki ninni, video ve rehber kataloğu. `katalog.json` değişince uygulamalar yeni içeriği kendiliğinden alır. |
+| `medya_uretim/` | Ninni ve videoları üreten kod. Bütün görüntü ve sesler özgündür; klasik ezgiler kamu malıdır. |
+| `.github/workflows/` | Her değişiklikte test, APK ve iOS derlemesi |
+
+## Yeni sürüm yayımlamak
+`main` dalına gönderilen her değişiklik testlerden geçerse yeni APK yayımlanır ve kullanıcılara uygulama içinde güncelleme önerilir. Bunun için depoda `IMZA` adlı bir gizli anahtar (Settings → Secrets and variables → Actions) tanımlı olmalıdır. İmza anahtarı depoya yüklenmez.
+
+## Yönetici olmak
+Firestore'da `admins/{e-posta}` belgesi bulunan ve e-postasını doğrulamış kullanıcı, uygulamada Videolar ekranında **İçerik yönetimi** düğmesini görür.
+
+## Yazı tipleri
+Baloo 2 ve Nunito, SIL Open Font License 1.1 ile dağıtılır.
