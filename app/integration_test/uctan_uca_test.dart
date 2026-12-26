@@ -125,6 +125,37 @@ void main() {
     await by.hesabiSil('deneme123');
     expect(FirebaseAuth.instance.currentUser, isNull);
     y.dispose();
+
+    // ---- ayrılma ve silme zamanlamaya duyarlı olmamalı: üst üste denenir
+    for (var i = 0; i < 4; i++) {
+      debugPrint('ADIM: tekrar $i');
+      final p = await telefon('p$i');
+      final bp = p.read(bulutProvider.notifier)..baslat();
+      final dp = p.read(depoProvider.notifier);
+      await dp.kaydet('uye', {'rol': 'anne'}, id: dp.benId);
+      await dp.kaydet('profil', {'dogdu': true, 'dogum': 1}, id: 'bebek');
+      await bp.kayitOl('p$i@example.com', 'deneme123');
+      await bp.aileKur();
+      final kod = await bp.davetOlustur();
+      await bp.cikis();
+      p.dispose();
+      final q = await telefon('q$i');
+      final bq = q.read(bulutProvider.notifier)..baslat();
+      final dq = q.read(depoProvider.notifier);
+      await dq.kaydet('uye', {'rol': 'anne'}, id: dq.benId);
+      await dq.kaydet('profil', {'dogdu': false}, id: 'bebek');
+      await bq.kayitOl('q$i@example.com', 'deneme123');
+      await bq.katil(kod);
+      expect(dq.liste('uye').length, 2, reason: 'eşin kimliği üzerine yazılmamalı');
+      await bq.hesabiSil('deneme123');
+      final r = await telefon('r$i');
+      final br = r.read(bulutProvider.notifier)..baslat();
+      expect(await br.girisYap('p$i@example.com', 'deneme123'), true);
+      await br.hesabiSil('deneme123');
+      expect(FirebaseAuth.instance.currentUser, isNull);
+      q.dispose();
+      r.dispose();
+    }
   }, timeout: const Timeout(Duration(minutes: 4)));
 
   test('ninni çalar, video iner ve açılır, bildirim planlanır', () async {

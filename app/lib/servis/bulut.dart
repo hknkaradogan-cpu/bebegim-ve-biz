@@ -265,35 +265,48 @@ class Bulut extends Notifier<BulutDurum> {
   Future<void> aileden() async {
     final u = _a.currentUser!;
     final kayitlar = await _vt.hepsi();
-    // Üye listesi açıkça yazılır; güvenlik kuralı yalnızca kişinin kendisini çıkarmasına izin verir.
-    final uyeler = List<String>.from((await _aile.get()).data()?['members'] ?? const []);
-    if (uyeler.length > 1) {
-      try {
-        await _aile.update({'members': [for (final x in uyeler) if (x != u.uid) x]});
-      } on FirebaseException catch (e) {
-        // Bağlantı tazelenirken istek iki kez gidebilir; ilki başarılıysa ikincisi reddedilir.
-        if (e.code != 'permission-denied' || await _halaUye()) rethrow;
-      }
-    } else {
-      await _aileyiSil();
+    // Önce canlı dinleme ve bekleyen gönderimler durur; ayrılma tek seferlik işlemle yapılır.
+    await _durdur();
+    _bekle?.cancel();
+    while (_calisiyor) {
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+    final son = (await _uyeler())?.length == 1;
+    if (son) await _icerigiSil();
+    try {
+      await _f.runTransaction((t) async {
+        final l = List<String>.from((await t.get(_aile)).data()?['members'] ?? const []);
+        if (l.length > 1) {
+          t.update(_aile, {'members': [for (final x in l) if (x != u.uid) x]});
+        } else {
+          t.delete(_aile);
+        }
+      });
+    } on FirebaseException catch (e) {
+      // İstek yinelenmişse ilki başarılı olmuştur; artık üye değilsek sorun yoktur.
+      if (e.code != 'permission-denied' && e.code != 'not-found') rethrow;
+      await Future<void>.delayed(const Duration(milliseconds: 500));
+      if ((await _uyeler())?.contains(u.uid) ?? false) rethrow;
     }
     await _f.collection('users').doc(u.uid).delete();
-    await _durdur();
     await _depo.ayar.remove('aileId');
     await _depo.ayar.remove('sonEsitleme');
     if (kayitlar.isNotEmpty) await _vt.hepsiniKirlet();
     state = state.kopya(aileId: '', uye: 0);
   }
 
-  Future<bool> _halaUye() async {
+  /// Sunucudaki üye listesi; erişim yoksa null.
+  Future<List<String>?> _uyeler() async {
     try {
-      return (await _aile.get()).exists;
+      final d = await _aile.get(const GetOptions(source: Source.server));
+      return d.exists ? List<String>.from(d.data()!['members']) : null;
     } on FirebaseException catch (e) {
-      return e.code != 'permission-denied';
+      if (e.code == 'permission-denied') return null;
+      rethrow;
     }
   }
 
-  Future<void> _aileyiSil() async {
+  Future<void> _icerigiSil() async {
     for (final ad in const ['items', 'photos']) {
       while (true) {
         final s = await _aile.collection(ad).limit(ad == 'photos' ? 20 : 300).get();
@@ -304,11 +317,6 @@ class Bulut extends Notifier<BulutDurum> {
         }
         await b.commit();
       }
-    }
-    try {
-      await _aile.delete();
-    } on FirebaseException catch (e) {
-      if (e.code != 'permission-denied' || await _halaUye()) rethrow;
     }
   }
 
