@@ -58,7 +58,7 @@ class _GelisimEkraniState extends ConsumerState<GelisimEkrani> {
             for (final e in _olcu.entries) ...[
               Expanded(
                 child: Kart(
-                  renk: _g == e.key ? e.value.$3.withValues(alpha: .13) : Colors.white,
+                  renk: _g == e.key ? Color.alphaBlend(e.value.$3.withValues(alpha: .14), Colors.white) : Colors.white,
                   ic: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                   kose: 20,
                   onTap: () => setState(() => _g = e.key),

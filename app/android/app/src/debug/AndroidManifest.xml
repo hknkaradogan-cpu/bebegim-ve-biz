@@ -4,4 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Yalnızca test: yerel Firebase öykünücüsü http kullanır. -->
+    <application android:usesCleartextTraffic="true" />
 </manifest>

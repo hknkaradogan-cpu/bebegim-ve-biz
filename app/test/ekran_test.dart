@@ -95,6 +95,9 @@ void main() {
   }
 
   Future<void> cek(WidgetTester t, String ad) async {
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 120));
+    }
     await t.runAsync(() async {
       for (final e in find.byType(Image).evaluate()) {
         await precacheImage((e.widget as Image).image, e, onError: (_, _) {});

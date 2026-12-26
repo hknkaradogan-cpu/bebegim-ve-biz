@@ -86,7 +86,7 @@ final katalogProvider = StreamProvider<Katalog>((ref) async* {
       k = Katalog.oku(await onbellek.readAsString());
     } catch (_) {}
   }
-  final paket = Katalog.oku(await rootBundle.loadString('assets/icerik/katalog.json'));
+  final paket = Katalog.oku(await rootBundle.loadString('assets/icerik/katalog.json', cache: false));
   if (k == null || k.video.length < paket.video.length || k.ses.length < paket.ses.length || k.rehber.length < paket.rehber.length) k = paket;
   yield k;
   if (Platform.environment.containsKey('FLUTTER_TEST')) return;

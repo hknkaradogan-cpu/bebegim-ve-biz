@@ -22,7 +22,7 @@ class Kabuk extends ConsumerWidget {
       body: k,
       bottomNavigationBar: Column(mainAxisSize: MainAxisSize.min, children: [
         const MiniCalar(),
-        NavigationBar(
+        MediaQuery.withClampedTextScaling(maxScaleFactor: 1.05, child: NavigationBar(
           selectedIndex: k.currentIndex,
           onDestinationSelected: (i) => k.goBranch(i, initialLocation: i == k.currentIndex),
           destinations: const [
@@ -32,7 +32,7 @@ class Kabuk extends ConsumerWidget {
             NavigationDestination(icon: Icon(Icons.favorite_border_rounded), selectedIcon: Icon(Icons.favorite_rounded), label: 'Aile'),
             NavigationDestination(icon: Icon(Icons.auto_graph_rounded), selectedIcon: Icon(Icons.auto_graph_rounded), label: 'Gelişim'),
           ],
-        ),
+        )),
       ]),
     );
   }
