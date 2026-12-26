@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:bebegim_ve_biz/ekran/kendi_ninnim.dart';
@@ -7,6 +8,7 @@ import 'package:bebegim_ve_biz/servis/bulut.dart';
 import 'package:bebegim_ve_biz/servis/foto.dart';
 import 'package:bebegim_ve_biz/servis/guncelleme.dart';
 import 'package:bebegim_ve_biz/servis/icerik.dart';
+import 'package:bebegim_ve_biz/servis/itme.dart';
 import 'package:bebegim_ve_biz/servis/ses_calar.dart';
 import 'package:bebegim_ve_biz/uygulama.dart';
 import 'package:bebegim_ve_biz/veri/depo.dart';
@@ -18,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as im;
 import 'package:integration_test/integration_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -56,6 +59,35 @@ void main() {
     final vt = await Vt.ac(yol: '${d.path}/$ad.db');
     return ProviderContainer(overrides: [vtProvider.overrideWithValue(vt), ayarProvider.overrideWithValue(a), klasorProvider.overrideWithValue(d), baslangicProvider.overrideWithValue(await vt.hepsi())]);
   }
+
+  test('eşin iPhone’una bildirim: mesaj hemen, hatırlatma zamanında', () async {
+    const alici = 'http://10.0.2.2:8099';
+    Future<List> gelen() async => jsonDecode((await http.get(Uri.parse('$alici/gelen'))).body) as List;
+    final c = await telefon('itme');
+    final d = c.read(depoProvider.notifier);
+    final (g, k) = anahtarUret();
+    await d.ayar.setString('aileId', 'x');
+    await d.kaydet('uye', {'rol': 'baba', 'ad': 'Hakan'}, id: d.benId);
+    await d.kaydet('push_anahtar', {'d': g, 'k': k}, id: 'push_anahtar');
+    await d.kaydet('push_sub', {'sub': (await http.get(Uri.parse('$alici/abone'))).body, 'ben': 'es', 'kapali': false}, id: 'push_sub_es');
+    final m = await d.kaydet('mesaj', {'metin': 'Yoldayım, süt aldım'});
+    await c.read(itmeProvider).kayitlardan([m]);
+    await c.read(itmeProvider).kayitlardan([m]);
+    expect((await gelen()).map((x) => (x['b'], x['g'], x['h'])), [('Hakan', 'Yoldayım, süt aldım', 'mesaj')], reason: 'bir kez ve çözülebilir gelmeli');
+    // Uygulama kapalıyken de çalışan Android alarmı
+    await d.kaydet('hatirlatma', {'ad': 'Vitamin', 't': DateTime.now().add(const Duration(seconds: 20)).millisecondsSinceEpoch});
+    await c.read(itmeProvider).planla();
+    final s = Stopwatch()..start();
+    while ((await gelen()).length < 2 && s.elapsed.inSeconds < 120) {
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
+    expect((await gelen()).last['b'], 'Vitamin');
+    // Kaldırılmış abonelik işaretlenir
+    await d.guncelle(d.bul('push_sub', 'push_sub_es')!, {'sub': jsonEncode({...jsonDecode((await http.get(Uri.parse('$alici/abone'))).body) as Map, 'endpoint': '$alici/silinmis'})});
+    await c.read(itmeProvider).kayitlardan([await d.kaydet('mesaj', {'metin': 'b'})]);
+    expect(d.bul('push_sub', 'push_sub_es')!.evet('kapali'), isTrue);
+    c.dispose();
+  }, timeout: const Timeout(Duration(minutes: 4)));
 
   test('anne kurar, baba davetle katılır, kayıt ve fotoğraf eşitlenir', () async {
     // ---- anne
