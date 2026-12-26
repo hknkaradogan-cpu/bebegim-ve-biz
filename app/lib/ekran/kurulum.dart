@@ -32,9 +32,10 @@ class _KurulumEkraniState extends ConsumerState<KurulumEkrani> {
 
   Future<void> _bitir() async {
     final d = ref.read(depoProvider.notifier);
+    final b = ref.read(bildirimProvider);
     await d.kaydet('uye', {'rol': _rol, 'ad': _ad.text.trim(), 'avatar': _rol}, id: d.benId);
     await d.kaydet('profil', {'ad': _bebek.text.trim(), 'dogdu': _dogdu, _dogdu! ? 'dogum' : 'tahmini': _t!.millisecondsSinceEpoch, 'avatar': 'bebek'}, id: 'bebek');
-    ref.read(bildirimProvider).izinIste();
+    b.izinIste();
   }
 
   @override

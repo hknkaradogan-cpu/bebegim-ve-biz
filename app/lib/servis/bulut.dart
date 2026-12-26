@@ -158,9 +158,7 @@ class Bulut extends Notifier<BulutDurum> {
     final id = (d.data()?['familyId'] ?? '').toString();
     if (id.isEmpty) return false;
     state = state.kopya(girisli: true, eposta: _a.currentUser!.email);
-    if (_depo.kurulu && (_depo.ayar.getString('aileId') ?? '') != id) await _depo.bosalt();
-    await _aileAyarla(id);
-    await _ilkCekim();
+    await _aileyeGec(id, kendim: true, bosalt: _depo.kurulu && (_depo.ayar.getString('aileId') ?? '') != id);
     return true;
   }
 
@@ -238,11 +236,30 @@ class Bulut extends Notifier<BulutDurum> {
     final id = d.data()!['familyId'] as String;
     await _f.collection('families').doc(id).update({'members': FieldValue.arrayUnion([u.uid]), 'inviteCode': k});
     await _f.collection('users').doc(u.uid).set({'familyId': id});
+    await _aileyeGec(id, bosalt: true);
+  }
+
+  /// Ailenin kayıtlarını indirir ve bu telefondaki ebeveyni ailedeki yerine bağlar.
+  Future<void> _aileyeGec(String id, {required bool bosalt, bool kendim = false}) async {
     final ben = _depo.ben;
-    await _depo.bosalt();
-    await _aileAyarla(id);
-    await _ilkCekim();
-    if (ben != null) await _depo.kaydet('uye', ben.veri, id: ben.id);
+    _depo.geciste = ben != null;
+    try {
+      if (bosalt) await _depo.bosalt();
+      await _aileAyarla(id);
+      await _ilkCekim();
+      if (ben != null && _depo.ben == null) {
+        final uyeler = _depo.liste('uye');
+        final ayni = uyeler.where((u) => u.metin('rol') == ben.metin('rol')).firstOrNull;
+        if (ayni != null && (kendim || uyeler.length > 1)) {
+          await _depo.kimlikSec(ayni.id);
+        } else {
+          await _depo.kaydet('uye', ben.veri, id: ben.id);
+        }
+      }
+    } finally {
+      _depo.geciste = false;
+      _depo.tazele();
+    }
   }
 
   Future<void> aileden() async {
@@ -288,7 +305,11 @@ class Bulut extends Notifier<BulutDurum> {
         await b.commit();
       }
     }
-    await _aile.delete();
+    try {
+      await _aile.delete();
+    } on FirebaseException catch (e) {
+      if (e.code != 'permission-denied' || await _halaUye()) rethrow;
+    }
   }
 
   /// Hesabı ve (tek üyeyse) buluttaki bütün aile verisini kalıcı olarak siler.

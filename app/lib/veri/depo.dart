@@ -17,6 +17,9 @@ class Depo extends Notifier<int> {
   final Map<String, Map<String, Kayit>> _b = {};
   void Function()? degisti;
 
+  /// Aile değiştirilirken kurulum ekranına dönülmesini engeller.
+  bool geciste = false;
+
   Vt get _vt => ref.read(vtProvider);
   SharedPreferences get ayar => ref.read(ayarProvider);
 
@@ -46,6 +49,8 @@ class Depo extends Notifier<int> {
     }
     return id;
   }
+
+  void tazele() => state++;
 
   /// Yeni telefonda, ailedeki mevcut ebeveyn profilini bu telefona bağlar.
   Future<void> kimlikSec(String id) async {

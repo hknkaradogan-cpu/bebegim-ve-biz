@@ -22,7 +22,9 @@ GoRouter yonlendirici(WidgetRef ref, {String ilk = '/'}) {
     initialLocation: ilk,
     refreshListenable: tazele,
     redirect: (_, s) {
-      final kurulu = ref.read(depoProvider.notifier).kurulu;
+      final d = ref.read(depoProvider.notifier);
+      if (d.geciste) return null;
+      final kurulu = d.kurulu;
       final kurulumda = s.matchedLocation == '/kurulum';
       if (!kurulu) return kurulumda ? null : '/kurulum';
       return kurulumda ? '/' : null;
