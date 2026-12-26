@@ -119,6 +119,7 @@ class Bildirim {
   void planla() {
     _bekle?.cancel();
     _bekle = Timer(const Duration(seconds: 2), () {
+      if (!ref.mounted) return;
       _planla();
       ref.read(itmeProvider).planla();
     });

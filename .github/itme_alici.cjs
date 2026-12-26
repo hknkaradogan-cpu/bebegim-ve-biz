@@ -3,6 +3,7 @@ const http = require('http'), c = require('crypto'), ece = require('http_ece');
 const ua = c.createECDH('prime256v1'); ua.generateKeys();
 const auth = c.randomBytes(16), gelen = [], b = (s) => Buffer.from(s, 'base64url');
 http.createServer((i, o) => {
+  o.setHeader('content-type', 'application/json; charset=utf-8');
   if (i.url === '/gelen') return o.end(JSON.stringify(gelen));
   if (i.url === '/abone') return o.end(JSON.stringify({ endpoint: 'http://10.0.2.2:8099/it', keys: { p256dh: ua.getPublicKey('base64url'), auth: auth.toString('base64url') } }));
   if (i.url === '/silinmis') { o.statusCode = 410; return o.end(); }

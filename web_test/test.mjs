@@ -58,7 +58,7 @@ async function dene(ad, motor, aygit) {
     await bas(/^Hesap aç/);
     await p.waitForTimeout(3000);
     await cek('davet');
-    await alan(/kod/i, kod);
+    { const i = p.locator('input').first(); await i.waitFor(); await i.click({ force: true }); await p.keyboard.type(kod, { delay: 15 }); }
     await bas(/katıl/i);
     await p.waitForTimeout(3000);
     await cek('kim');
