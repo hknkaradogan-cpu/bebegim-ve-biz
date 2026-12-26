@@ -10,12 +10,14 @@ import '../tema.dart';
 import '../veri/depo.dart';
 import '../veri/yardim.dart';
 import 'kabuk.dart';
+import 'kendi_ninnim.dart';
 import 'oynatici.dart';
 import 'ortak.dart';
 import 'yonetim.dart';
 
-const videoKat = {'oyun': 'Eğlence', 'ogren': 'Öğrenme', 'uyku': 'Uyku öncesi', 'bakim': 'Bebek bakımı', 'beslenme': 'Beslenme', 'gelisim': 'Çocuk gelişimi', 'ebeveyn': 'Anne–baba eğitimi', 'masaj': 'Masaj ve etkinlik'};
-const sesKat = {'ninni': 'Ninniler', 'melodi': 'Uyku öncesi melodiler', 'doga': 'Doğa sesleri', 'gurultu': 'Beyaz gürültü'};
+const videoKat = {'uzun': 'Uzun videolar', 'masal': 'Masallar', 'oyun': 'Eğlence', 'ogren': 'Öğrenme', 'uyku': 'Uyku öncesi', 'bakim': 'Bebek bakımı', 'beslenme': 'Beslenme', 'gelisim': 'Çocuk gelişimi', 'ebeveyn': 'Anne–baba eğitimi', 'masaj': 'Masaj ve etkinlik'};
+const sesKat = {'ninni': 'Ninniler', 'melodi': 'Melodiler', 'doga': 'Doğa sesleri', 'gurultu': 'Beyaz gürültü'};
+const cocukKat = ['uzun', 'masal', 'oyun', 'ogren', 'uyku'];
 const uzmanKat = ['bakim', 'beslenme', 'gelisim', 'ebeveyn', 'masaj'];
 
 String dakika(int s) => '${s ~/ 60}:${(s % 60).toString().padLeft(2, '0')}';
@@ -30,8 +32,9 @@ class _VideolarEkraniState extends ConsumerState<VideolarEkrani> {
   int _s = 0;
   final _ara = TextEditingController();
   int? _yas;
+  String _ses = 'ninni', _kat = '';
 
-  static const _sekme = ['Ninniler', 'Çocuk videoları', 'Rehberler', 'Uzman videoları', 'Favoriler'];
+  static const _sekme = ['Ninniler', 'Çocuk videoları', 'Rehberler', 'Favoriler', 'Uzman videoları'];
   static const _yaslar = {0: 'Tümü', 3: '0–3 ay', 6: '4–6 ay', 9: '7–9 ay', 12: '10–12 ay', 24: '1–2 yaş', 36: '2 yaş +'};
 
   @override
@@ -61,16 +64,20 @@ class _VideolarEkraniState extends ConsumerState<VideolarEkrani> {
         error: (_, _) => const BosDurum('koala', 'İçerik açılamadı', 'Uygulamayı kapatıp yeniden açın.'),
         data: (k) {
           final tum = [...uzak, ...k.video];
+          // Uzman sekmesi, doktor onaylı bir video eklenene kadar gösterilmez.
+          final uzman = uzak.where((v) => uzmanKat.contains(v.kat)).toList();
+          final sekme = uzman.isEmpty ? _sekme.sublist(0, 4) : _sekme;
+          final sec = _s < sekme.length ? _s : 0;
           return Column(children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
               child: TextField(controller: _ara, onChanged: (_) => setState(() {}), textInputAction: TextInputAction.search, decoration: InputDecoration(hintText: 'Video, ninni ya da rehber ara', prefixIcon: const Icon(Icons.search_rounded), suffixIcon: _ara.text.isEmpty ? null : IconButton(tooltip: 'Aramayı temizle', onPressed: () => setState(_ara.clear), icon: const Icon(Icons.close_rounded)))),
             ),
-            Cipler(_sekme, _s, (i) => setState(() => _s = i)),
+            Cipler(sekme, sec, (i) => setState(() => _s = i)),
             Expanded(
               child: _ara.text.trim().isNotEmpty
                   ? _arama(k, tum)
-                  : switch (_s) { 0 => _ninniler(k), 1 => _videolar(tum.where((v) => !uzmanKat.contains(v.kat)).toList()), 2 => _rehberler(k), 3 => _uzman(uzak.where((v) => uzmanKat.contains(v.kat)).toList()), _ => _favori(k, tum) },
+                  : switch (sec) { 0 => _ninniler(k), 1 => _videolar(tum.where((v) => !uzmanKat.contains(v.kat)).toList()), 2 => _rehberler(k), 3 => _favori(k, tum), _ => _uzman(uzman) },
             ),
           ]);
         },
@@ -90,7 +97,14 @@ class _VideolarEkraniState extends ConsumerState<VideolarEkrani> {
     ]);
   }
 
-  Widget _ninniler(Katalog k) => ListView(padding: const EdgeInsets.fromLTRB(18, 10, 18, 24), children: [
+  Widget _ninniler(Katalog k) {
+    final l = k.ses.where((x) => x.kat == _ses).toList();
+    final c = ref.read(sesProvider.notifier);
+    final kat = sesKat.keys.toList();
+    return Column(children: [
+      Cipler([for (final e in sesKat.entries) '${e.value} · ${k.ses.where((x) => x.kat == e.key).length}'], kat.indexOf(_ses), (i) => setState(() => _ses = kat[i])),
+      Expanded(
+        child: ListView(key: ValueKey(_ses), padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), children: [
         Kart(
           renk: const Color(0xFF3B3566),
           onTap: () => zamanlayiciSec(context, ref),
@@ -100,9 +114,20 @@ class _VideolarEkraniState extends ConsumerState<VideolarEkrani> {
             Expanded(child: Text('Ekranı kapatsanız da çalmaya devam eder. Uyku zamanlayıcısını kurmak için dokunun.', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
           ]),
         ),
-        for (final e in sesKat.entries) ...[Bolum(e.value), for (final x in k.ses.where((x) => x.kat == e.key)) SesSatir(x)],
+          const SizedBox(height: 12),
+          Row(children: [
+            Expanded(child: FilledButton.icon(style: FilledButton.styleFrom(minimumSize: const Size(64, 48), padding: const EdgeInsets.symmetric(horizontal: 10)), onPressed: () => c.sirayla(l), icon: const Icon(Icons.playlist_play_rounded), label: const FittedBox(child: Text('Sırayla çal')))),
+            const SizedBox(width: 12),
+            Expanded(child: OutlinedButton.icon(style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48), padding: const EdgeInsets.symmetric(horizontal: 10)), onPressed: () => c.sirayla(l, karisik: true), icon: const Icon(Icons.shuffle_rounded), label: const FittedBox(child: Text('Karışık çal')))),
+          ]),
+          if (_ses == 'ninni') const KendiNinniBolumu(),
+          Bolum(sesKat[_ses]!),
+          for (final x in l) SesSatir(x),
         const Padding(padding: EdgeInsets.only(top: 14), child: Text('Telefonu bebeğin yatağından uzağa koyun ve sesi kısık tutun.', textAlign: TextAlign.center, style: TextStyle(color: R.soluk, fontSize: 13.5))),
-      ]);
+        ]),
+      ),
+    ]);
+  }
 
   Widget _videolar(List<VideoOge> l) {
     final iz = ref.read(izlemeProvider.notifier);
@@ -111,7 +136,20 @@ class _VideolarEkraniState extends ConsumerState<VideolarEkrani> {
     final yeni = l.where((v) => v.uzaktan).take(10).toList();
     final ay = ref.read(depoProvider.notifier).dogum;
     final kucukBebek = ay == null || tamAy(ay, DateTime.now()) < 24;
-    return ListView(padding: const EdgeInsets.only(bottom: 24, top: 10), children: [
+    final var_ = [for (final e in cocukKat) if (l.any((v) => v.kat == e)) e];
+    final kat = var_.contains(_kat) ? _kat : '';
+    Widget cip() => Cipler(['Tümü · ${l.length}', for (final e in var_) '${videoKat[e]} · ${l.where((v) => v.kat == e).length}'], kat.isEmpty ? 0 : var_.indexOf(kat) + 1, (i) => setState(() => _kat = i == 0 ? '' : var_[i - 1]));
+    if (kat.isNotEmpty) {
+      return ListView(key: ValueKey(kat), padding: const EdgeInsets.only(bottom: 24), children: [
+        cip(),
+        if (kat == 'uzun') const Padding(padding: EdgeInsets.fromLTRB(18, 10, 18, 0), child: Text('2–4 yaş için günde en çok 1 saat ekran önerilir. Oynatıcıdaki ay simgesiyle kapanma süresi kurabilirsiniz.', style: TextStyle(color: R.soluk))),
+        if (kat == 'masal') const Padding(padding: EdgeInsets.fromLTRB(18, 10, 18, 0), child: Text('Yazıları siz okuyun, çocuğunuz resimlere baksın.', style: TextStyle(color: R.soluk))),
+        _Serit(videoKat[kat]!, l.where((v) => v.kat == kat).toList(), izgara: true),
+      ]);
+    }
+    return ListView(key: const ValueKey('tum'), padding: const EdgeInsets.only(bottom: 24), children: [
+      cip(),
+      const SizedBox(height: 10),
       if (kucukBebek)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -123,7 +161,7 @@ class _VideolarEkraniState extends ConsumerState<VideolarEkrani> {
         ),
       if (devam.isNotEmpty) _Serit('İzlemeye devam et', devam),
       if (yeni.isNotEmpty) _Serit('Yeni videolar', yeni),
-      for (final e in const ['oyun', 'ogren', 'uyku']) if (l.any((v) => v.kat == e)) _Serit(videoKat[e]!, l.where((v) => v.kat == e).toList(), izgara: true),
+      for (final e in var_) _Serit(videoKat[e]!, l.where((v) => v.kat == e).take(6).toList(), izgara: true, tumu: () => setState(() => _kat = e)),
       if (son.length > 2) _Serit('Son izlenenler', son.take(12).toList()),
     ]);
   }
@@ -196,7 +234,7 @@ class VideoKart extends ConsumerWidget {
           aspectRatio: 16 / 9,
           child: Stack(fit: StackFit.expand, children: [
             Kapak(v),
-            Positioned(right: 7, bottom: 7, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2), decoration: BoxDecoration(color: const Color(0xCC2B2233), borderRadius: BorderRadius.circular(8)), child: Text(dakika(v.sure), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)))),
+            Positioned(right: 7, bottom: 7, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2), decoration: BoxDecoration(color: const Color(0xCC2B2233), borderRadius: BorderRadius.circular(8)), child: Text(v.dongu ? 'Kesintisiz' : dakika(v.sure), style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)))),
             if (yer > 0 && v.sure > 0) Align(alignment: Alignment.bottomCenter, child: LinearProgressIndicator(value: yer / v.sure, minHeight: 4, backgroundColor: Colors.white54)),
           ]),
         ),
@@ -210,10 +248,11 @@ class _Serit extends StatelessWidget {
   final String ad;
   final List<VideoOge> l;
   final bool izgara;
-  const _Serit(this.ad, this.l, {this.izgara = false});
+  final VoidCallback? tumu;
+  const _Serit(this.ad, this.l, {this.izgara = false, this.tumu});
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Bolum(ad)),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 18), child: Bolum(ad, eylem: tumu == null ? null : 'Tümü', onTap: tumu)),
         if (izgara)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -245,14 +284,15 @@ class VideoSatir extends StatelessWidget {
 
 class SesSatir extends ConsumerWidget {
   final SesOge o;
-  const SesSatir(this.o, {super.key});
+  final VoidCallback? sil;
+  const SesSatir(this.o, {super.key, this.sil});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final s = ref.watch(sesProvider);
     ref.watch(izlemeProvider);
     final iz = ref.read(izlemeProvider.notifier);
     final bu = s.oge?.id == o.id;
-    final (z, r, i) = switch (o.kat) { 'ninni' => (R.lavantaAcik, R.lavanta, Icons.nightlight_round), 'melodi' => (R.pembeAcik, R.pembe, Icons.music_note_rounded), 'doga' => (R.mintAcik, R.mint, Icons.forest_rounded), _ => (R.maviAcik, R.mavi, Icons.graphic_eq_rounded) };
+    final (z, r, i) = switch (o.kat) { 'ninni' => (R.lavantaAcik, R.lavanta, Icons.nightlight_round), 'melodi' => (R.pembeAcik, R.pembe, Icons.music_note_rounded), 'doga' => (R.mintAcik, R.mint, Icons.forest_rounded), 'kendi' => (R.pembeAcik, R.pembe, Icons.mic_rounded), _ => (R.maviAcik, R.mavi, Icons.graphic_eq_rounded) };
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Kart(
@@ -269,13 +309,29 @@ class SesSatir extends ConsumerWidget {
               Text(bu && s.hata != null ? s.hata! : (bu && s.indirme != null ? 'İndiriliyor %${(s.indirme! * 100).round()}' : o.acik), maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.bodySmall),
             ]),
           ),
-          if (!o.gomulu && !ref.read(medyaProvider).indi(o.id, 'm4a')) const Icon(Icons.cloud_download_outlined, size: 20, color: R.soluk),
-          IconButton(tooltip: iz.favori(o.id) ? 'Favorilerden çıkar' : 'Favorilere ekle', onPressed: () => iz.favoriDegis(o.id), icon: Icon(iz.favori(o.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: iz.favori(o.id) ? R.pembe : R.soluk)),
+          if (o.soz.isNotEmpty) IconButton(tooltip: 'Sözlerini aç', onPressed: () => sozGoster(context, o), icon: const Icon(Icons.lyrics_outlined, color: R.lavanta)),
+          if (!o.gomulu && o.yol.isEmpty && !ref.read(medyaProvider).indi(o.id, 'm4a')) const Icon(Icons.cloud_download_outlined, size: 20, color: R.soluk),
+          if (sil != null)
+            IconButton(tooltip: 'Kaydı sil', onPressed: sil, icon: const Icon(Icons.delete_outline_rounded, color: R.soluk))
+          else
+            IconButton(tooltip: iz.favori(o.id) ? 'Favorilerden çıkar' : 'Favorilere ekle', onPressed: () => iz.favoriDegis(o.id), icon: Icon(iz.favori(o.id) ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: iz.favori(o.id) ? R.pembe : R.soluk)),
         ]),
       ),
     );
   }
 }
+
+/// Birlikte söylemek için ninninin sözleri.
+void sozGoster(BuildContext c, SesOge o) => altPanel<void>(
+      c,
+      (x) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(o.ad, textAlign: TextAlign.center, style: Theme.of(x).textTheme.titleLarge),
+        const SizedBox(height: 14),
+        Text(o.soz, textAlign: TextAlign.center, style: const TextStyle(fontSize: 21, height: 1.65, fontWeight: FontWeight.w700)),
+        const SizedBox(height: 14),
+        const Text('Sözler Bebeğim ve Biz için yazıldı. Ezgiyi açıp siz söyleyin.', textAlign: TextAlign.center, style: TextStyle(color: R.soluk, fontSize: 13)),
+      ]),
+    );
 
 class RehberSatir extends StatelessWidget {
   final Rehber r;

@@ -534,6 +534,9 @@ for i, (a, ad, ac) in enumerate([('beyaz', 'Beyaz Gürültü', 'Dengeli, sürekl
     ekle(f'g{i:02d}', ad, B_, ac, SENT, lambda a=a: a, True)
 
 
+SOZ = {}
+
+
 def yaz(L, R, yol, tepe=.8, br='80k', fade=None):
     y = np.stack([L, R], 1)
     y -= y.mean(0)
@@ -549,6 +552,8 @@ def yaz(L, R, yol, tepe=.8, br='80k', fade=None):
 
 
 def main():
+    import ses as S, ses_ek  # ikinci paket kataloğa eklenir
+    if __name__ == '__main__': return S.main()
     out = sys.argv[1]
     sec = set(sys.argv[2:])
     os.makedirs(out, exist_ok=True)
@@ -567,7 +572,7 @@ def main():
             L, R = yanki(m.L[:n], m.R[:n], islak=islak)
             d = yaz(L, R, yol, .8, '80k', 3)
         kat.append(dict(id=k['id'], ad=k['ad'], kat=k['kat'], acik=k['acik'], kaynak=k['kaynak'], sure=round(d), gomulu=k['gomulu'],
-                        dongu=isinstance(v, str)))
+                        dongu=isinstance(v, str), **({'soz': SOZ[k['id']]} if k['id'] in SOZ else {})))
         print(k['id'], k['ad'], round(d), os.path.getsize(yol)//1024, 'KB', flush=True)
     if not sec:
         json.dump(kat, open(f'{out}/ses.json', 'w'), ensure_ascii=False, indent=1)

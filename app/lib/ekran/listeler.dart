@@ -203,7 +203,7 @@ class _HatirlatmaEkraniState extends ConsumerState<HatirlatmaEkrani> {
         ],
         if (oto.isNotEmpty) ...[
           const Bolum('Kendiliğinden gelenler'),
-          Kart(ic: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [for (final h in oto) ListTile(leading: Icon(h.anahtar.startsWith('asi') ? Icons.vaccines_rounded : Icons.event_rounded, color: R.mavi), title: Text(h.baslik, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${gunAdi(h.t)} ${saat(h.t)}\n${h.govde}'))])),
+          Kart(ic: const EdgeInsets.symmetric(vertical: 4), child: Column(children: [for (final h in oto) ListTile(leading: Icon(h.anahtar.startsWith('asi') ? Icons.vaccines_rounded : h.anahtar.startsWith('plan') ? Icons.auto_awesome_rounded : Icons.event_rounded, color: R.mavi), title: Text(h.baslik, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${gunAdi(h.t)} ${saat(h.t)}\n${h.govde}'))])),
         ],
         if (kendi.isEmpty && oto.isEmpty) const BosDurum('koala', 'Hatırlatma yok', 'Randevu ve aşı hatırlatmaları kendiliğinden eklenir. Dilerseniz kendiniz de ekleyin.'),
       ]),

@@ -10,6 +10,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../veri/depo.dart';
 import '../veri/kayit.dart';
+import '../veri/plan.dart';
 import '../veri/sabitler.dart';
 import '../veri/yardim.dart';
 
@@ -48,6 +49,13 @@ List<Hatirlatma> yaklasanlar(Depo d, DateTime an) {
       l.add(Hatirlatma('asi-${a.id}', DateTime(g.year, g.month, g.day - 3, 10), 'Aşı zamanı yaklaşıyor', '${a.donem}: ${tarih(g)}. Aile hekiminizden randevu alın.'));
     }
   }
+  if (dogum != null && d.ayar.getBool('planKapali') != true) {
+    for (final p in dogumPlani) {
+      if (planYapildi(d, p)) continue;
+      l.add(Hatirlatma('plan-${p.id}', planGunu(dogum, p.ilk).add(const Duration(hours: 10)), p.baslik, p.metin));
+      if (p.sonTarih) l.add(Hatirlatma('plans-${p.id}', planGunu(dogum, p.son - 5).add(const Duration(hours: 10)), 'Son 5 gün: ${p.baslik}', 'Son gün: ${tarih(planGunu(dogum, p.son))}'));
+    }
+  }
   final aralik = d.ayar.getInt('beslenmeSaat') ?? 0;
   if (aralik > 0) {
     final s = d.sonTakip(beslenmeTipleri);
@@ -67,7 +75,7 @@ class Bildirim {
   void Function(String)? tiklandi;
 
   static const _hatirlatma = NotificationDetails(
-    android: AndroidNotificationDetails('hatirlatma', 'Hatırlatmalar', channelDescription: 'Beslenme, randevu ve aşı hatırlatmaları', importance: Importance.high, priority: Priority.high, icon: 'ic_bildirim'),
+    android: AndroidNotificationDetails('hatirlatma', 'Hatırlatmalar', channelDescription: 'Beslenme, randevu, aşı ve doğum sonrası rehber', importance: Importance.high, priority: Priority.high, icon: 'ic_bildirim'),
     iOS: DarwinNotificationDetails(),
   );
   static const _aile = NotificationDetails(
@@ -123,7 +131,7 @@ class Bildirim {
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           title: h.baslik,
           body: h.govde,
-          payload: 'hatirlatma',
+          payload: h.anahtar.startsWith('plan') ? 'plan' : 'hatirlatma',
           matchDateTimeComponents: h.gunluk ? DateTimeComponents.time : null,
         );
       }

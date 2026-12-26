@@ -83,7 +83,7 @@ class _AyarlarEkraniState extends ConsumerState<AyarlarEkrani> {
         const Bolum('Aile ve yedekleme'),
         _grup([
           _satir(Icons.cloud_done_rounded, 'Aile hesabı', !b.girisli ? 'Hesap açın, eşinizi davet edin' : (b.hata ?? '${b.eposta}${b.son == null ? '' : ' · yedeklendi ${once(b.son!)}'}'), () => sayfa(context, const HesapEkrani()), renk: R.mavi),
-          _satir(Icons.notifications_active_rounded, 'Hatırlatmalar', 'Beslenme, randevu ve aşı', () => sayfa(context, const HatirlatmaEkrani()), renk: R.turuncu),
+          _satir(Icons.notifications_active_rounded, 'Hatırlatmalar', 'Beslenme, randevu, aşı ve rehber', () => sayfa(context, const HatirlatmaEkrani()), renk: R.turuncu),
         ]),
         const Bolum('Uygulama'),
         _grup([
@@ -132,7 +132,7 @@ class GizlilikEkrani extends StatelessWidget {
     ('Telefonunuzda', 'Bütün kayıtlar ve fotoğraflar uygulamanın özel alanında saklanır. Hesap açmadan da kullanabilirsiniz; bu durumda hiçbir kayıt telefondan çıkmaz.'),
     ('Bulutta', 'Hesap açarsanız kayıtlar ve fotoğraflar Google Firebase’in Avrupa sunucularında yedeklenir. Güvenlik kuralları yalnızca aileye katılmış iki ebeveynin okumasına izin verir. Uygulamanın sahibi teknik olarak Firebase projesini yönetir.'),
     ('Fotoğraflar', 'Eklenen fotoğraflardan konum bilgisi silinir. Bir anıyı sildiğinizde fotoğraf telefondan ve buluttan da silinir. Video anılar yalnızca eklendiği telefonda kalır.'),
-    ('Sesli kayıt', 'Konuşmanız telefonunuzun konuşma tanıma hizmetiyle (Google ya da Apple) metne çevrilir. Uygulama ses kaydı saklamaz.'),
+    ('Sesli kayıt', 'Konuşmanız telefonunuzun konuşma tanıma hizmetiyle (Google ya da Apple) metne çevrilir. Bu konuşmalar saklanmaz. “Kendi sesinizle” kaydettiğiniz ninniler ise yalnızca bu telefonda durur, buluta gönderilmez.'),
     ('Reklam ve izleme', 'Uygulamada reklam, reklam kimliği ya da kullanım takibi yoktur.'),
     ('Silme hakkı', 'Aile hesabı ekranındaki “Hesabımı sil” seçeneği hesabınızı, son üye sizseniz buluttaki bütün aile verisini kalıcı olarak siler.'),
     ('Sağlık bilgileri', 'Uygulama tanı koymaz ve tedavi önermez. Acil durumda 112’yi arayın.'),

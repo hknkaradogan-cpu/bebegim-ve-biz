@@ -1,11 +1,14 @@
 import 'dart:io';
 
 import 'package:bebegim_ve_biz/ekran/anilar.dart';
+import 'package:bebegim_ve_biz/ekran/araclar.dart';
 import 'package:bebegim_ve_biz/ekran/aile.dart';
 import 'package:bebegim_ve_biz/ekran/ayarlar.dart';
 import 'package:bebegim_ve_biz/ekran/gelisim.dart';
 import 'package:bebegim_ve_biz/ekran/hesap.dart';
+import 'package:bebegim_ve_biz/ekran/kendi_ninnim.dart';
 import 'package:bebegim_ve_biz/ekran/listeler.dart';
+import 'package:bebegim_ve_biz/ekran/plan.dart';
 import 'package:bebegim_ve_biz/ekran/videolar.dart';
 import 'package:bebegim_ve_biz/servis/foto.dart';
 import 'package:bebegim_ve_biz/servis/icerik.dart';
@@ -48,6 +51,23 @@ List<Kayit> ornek({bool dogdu = true}) {
       k('takip', {'tip': 'uyku', 't': o(230), 'bitis': o(130)}),
       k('takip', {'tip': 'anne_sutu', 't': o(250), 'taraf': 'sol', 'sure': 15}),
       k('takip', {'tip': 'banyo', 't': o(1500)}, yapan: 'es'),
+      for (var i = 1; i < 14; i++) ...[
+        for (final s in const [2, 6, 9, 13, 17, 21]) k('takip', {'tip': s % 2 == 0 ? 'mama' : 'anne_sutu', 't': g(-i, s), if (s % 2 == 0) 'miktar': 110}),
+        k('takip', {'tip': 'uyku', 't': g(-i, 10), 'bitis': g(-i, 12)}),
+        k('takip', {'tip': 'uyku', 't': g(-i, 22), 'bitis': g(-i + 1, 5 - i % 3)}),
+        for (final s in const [3, 9, 14, 19]) k('takip', {'tip': 'bez', 't': g(-i, s)}),
+      ],
+      k('sut', {'ml': 90, 'yer': 'dolap', 't': o(600)}),
+      k('sut', {'ml': 120, 'yer': 'buzluk', 't': g(-20)}),
+      k('sut', {'ml': 60, 'yer': 'oda', 't': o(400)}),
+      k('ates', {'derece': 37.2, 't': o(700)}),
+      k('ates', {'derece': 38.3, 't': o(2900)}),
+      k('gida', {'ad': 'Yoğurt', 'tepki': 'sevdi', 't': g(-3)}),
+      k('gida', {'ad': 'Yumurta', 'tepki': 'dokundu', 't': g(-9), 'not': 'Yanağı kızardı'}),
+      k('anne', {'ruh': 2, 'su': 5, 't': o(1500)}),
+      k('anne', {'ruh': 1, 't': o(3000)}),
+      k('anne', {'ruh': 2, 't': o(4500)}),
+      k('plan', {'yapildi': true, 't': g(-110), 'kim': 'ben'}, id: 'plan_nufus'),
       for (var i = 0; i < 5; i++) k('olcum', {'t': g(-120 + i * 29), 'kilo': 3.4 + i * .85, 'boy': 50 + i * 3.1, 'bas': 35 + i * 1.5}),
       k('mesaj', {'metin': 'Mama bitmek üzere, gelirken alır mısın?', 't': o(40)}),
       k('mesaj', {'metin': 'Tamam, yarım saate evdeyim.', 't': o(35)}, yapan: 'es'),
@@ -119,7 +139,11 @@ void main() {
         await cek(t, '${ad}_alt');
       }
       if (ad == 'ninniler') {
-        for (final (s, d) in const [('Çocuk videoları', 'videolar'), ('Rehberler', 'rehberler'), ('Uzman videoları', 'uzman')]) {
+        await t.drag(find.byType(ListView).last, const Offset(0, -420));
+        await cek(t, 'ninniler_alt');
+      }
+      if (ad == 'ninniler') {
+        for (final (s, d) in const [('Çocuk videoları', 'videolar'), ('Rehberler', 'rehberler'), ('Favoriler', 'favoriler')]) {
           await t.ensureVisible(find.text(s));
           await t.pump(const Duration(milliseconds: 400));
           await t.tap(find.text(s));
@@ -133,6 +157,9 @@ void main() {
     await ac(t, ornek(dogdu: false));
     expect(find.text('gün kaldı'), findsOneWidget);
     await cek(t, 'ana_gebelik');
+    Navigator.of(t.element(find.byType(NavigationBar)), rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => const PlanEkrani()));
+    await t.pump(const Duration(seconds: 1));
+    await cek(t, 'plan_onizleme');
   });
 
   testWidgets('kurulum üç adımda biter', (t) async {
@@ -159,6 +186,40 @@ void main() {
     expect(c.read(depoProvider.notifier).kurulu, true);
     expect(c.read(depoProvider.notifier).ben!.metin('rol'), 'baba');
     expect(find.text('Bugün doğdu'), findsOneWidget);
+  });
+
+  testWidgets('rehberde “Yaptım” ortak kayda yazılır', (t) async {
+    final c = await ac(t, ornek());
+    final d = c.read(depoProvider.notifier);
+    expect(find.text('Bugün ne yapmalı?'), findsOneWidget);
+    await t.runAsync(() async {
+      await t.tap(find.text('Yaptım').first);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    await t.pump(const Duration(milliseconds: 500));
+    expect(d.liste('plan').where((x) => x.evet('yapildi')).length, 2);
+    expect(find.text('Harika, tamamlandı!'), findsOneWidget);
+  });
+
+  testWidgets('emzirme sayacı süreyi doğru kaydeder', (t) async {
+    final c = await ac(t, ornek());
+    final a = c.read(ayarProvider);
+    await t.runAsync(() async {
+      await a.setString('emz_aktif', 'sol');
+      await a.setInt('emz_bas', DateTime.now().subtract(const Duration(minutes: 9, seconds: 30)).millisecondsSinceEpoch);
+      await a.setInt('emz_ilk', DateTime.now().subtract(const Duration(minutes: 9, seconds: 30)).millisecondsSinceEpoch);
+    });
+    Navigator.of(t.element(find.byType(NavigationBar)), rootNavigator: true).push(MaterialPageRoute<void>(builder: (_) => const EmzirmeEkrani()));
+    await t.pump(const Duration(seconds: 1));
+    await t.pump(const Duration(seconds: 1));
+    await t.runAsync(() async {
+      await t.tap(find.text('Bitir ve kaydet'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await t.pump(const Duration(seconds: 1));
+    final k = c.read(depoProvider.notifier).liste('takip').firstWhere((x) => x.metin('taraf') == 'sol' && x.sayi('sure') == 10);
+    expect(k.metin('tip'), 'anne_sutu');
+    await t.pump(const Duration(seconds: 6));
   });
 
   testWidgets('tek dokunuşla bez kaydı', (t) async {
@@ -195,6 +256,17 @@ void main() {
       'gizlilik': const GizlilikEkrani(),
       'hesap': const HesapEkrani(),
       'rehber': RehberEkrani(kat.rehber[1]),
+      'plan': const PlanEkrani(),
+      'acil': const AcilEkrani(),
+      'anne': const AnneEkrani(),
+      'emzirme': const EmzirmeEkrani(),
+      'sut': const SutEkrani(),
+      'ates': const AtesEkrani(),
+      'gida': const GidaEkrani(),
+      'ozet': const OzetEkrani(),
+      'doktor': const DoktorEkrani(),
+      'lamba': const LambaEkrani(),
+      'ninni_kayit': const NinniKayitEkrani(),
     };
     for (final e in ekranlar.entries) {
       final n = Navigator.of(t.element(find.byType(NavigationBar)), rootNavigator: true);

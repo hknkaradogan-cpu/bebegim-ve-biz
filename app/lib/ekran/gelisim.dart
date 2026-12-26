@@ -13,6 +13,8 @@ import 'aile.dart';
 import 'anilar.dart';
 import 'foto_sec.dart';
 import 'ortak.dart';
+import 'araclar.dart';
+import 'plan.dart';
 
 const _olcu = {'boy': ('Boy', 'cm', R.mavi), 'kilo': ('Kilo', 'kg', R.pembe), 'bas': ('Baş çevresi', 'cm', R.mint)};
 
@@ -83,6 +85,9 @@ class _GelisimEkraniState extends ConsumerState<GelisimEkrani> {
           kare('Randevular', rnd == null ? 'Randevu ekleyin' : '${kisaTarih(rnd.t)} ${saat(rnd.t)}', Icons.event_available_rounded, R.lavantaAcik, R.lavanta, const RandevuEkrani()),
           kare('Dönüm noktaları', '${d.liste('kilometre').where((x) => x.evet('var')).length} işaretli', Icons.emoji_events_rounded, R.turuncuAcik, R.turuncu, const KilometreEkrani()),
           kare('Sağlık notları', '${d.liste('saglik_not').length} not', Icons.edit_note_rounded, R.mintAcik, R.mint, const NotEkrani('saglik_not', 'Sağlık notları')),
+          kare('Ateş ölçümü', d.liste('ates').isEmpty ? 'Ölçüm ekleyin' : '${ondalikMetin(d.liste('ates').first.ondalik('derece') ?? 0)} °C · ${kisaTarih(d.liste('ates').first.t)}', Icons.thermostat_rounded, R.turuncuAcik, R.turuncu, const AtesEkrani()),
+          kare('Doktor özeti', 'PDF olarak paylaşın', Icons.picture_as_pdf_rounded, R.maviAcik, R.mavi, const DoktorEkrani()),
+          kare('Acil durum', '112, 114 ve belirtiler', Icons.emergency_rounded, const Color(0xFFFFDDE1), const Color(0xFFC93A4E), const AcilEkrani()),
           kare('Belgeler', '${d.liste('belge').length} belge', Icons.folder_shared_rounded, R.pembeAcik, R.pembe, const BelgeEkrani()),
         ]),
       ]),

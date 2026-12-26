@@ -13,15 +13,19 @@ import 'bulut.dart';
 import 'foto.dart';
 
 class SesOge {
-  final String id, ad, kat, acik, kaynak;
+  final String id, ad, kat, acik, kaynak, soz;
+
+  /// Ebeveynin kendi kaydıysa telefondaki dosyanın yolu.
+  final String yol;
   final int sure;
   final bool gomulu, dongu;
-  SesOge(Map j)
+  SesOge(Map j, {this.yol = ''})
       : id = j['id'],
         ad = j['ad'],
         kat = j['kat'],
         acik = j['acik'],
         kaynak = j['kaynak'],
+        soz = j['soz'] ?? '',
         sure = j['sure'],
         gomulu = j['gomulu'] == true,
         dongu = j['dongu'] == true;
@@ -29,8 +33,11 @@ class SesOge {
 
 class VideoOge {
   final String id, ad, kat, acik, kaynak, uzman, yayin, url, kapak;
-  final int ay, enCok, sure;
+  final int ay, enCok, sure, boyut;
   final bool uzaktan;
+
+  /// Başı ve sonu birleşen sahne; kapatılana kadar yinelenir.
+  final bool dongu;
   VideoOge(Map j, {this.uzaktan = false})
       : id = j['id'],
         ad = j['ad'] ?? '',
@@ -41,6 +48,8 @@ class VideoOge {
         yayin = j['yayin'] ?? '',
         url = j['url'] ?? '$icerikAdresi/video/${j['id']}.mp4',
         kapak = j['kapak'] ?? '',
+        dongu = j['dongu'] == true,
+        boyut = ((j['boyut'] ?? 0) as num).toInt(),
         ay = ((j['ay'] ?? 0) as num).toInt(),
         enCok = ((j['enCok'] ?? 72) as num).toInt(),
         sure = ((j['sure'] ?? 0) as num).toInt();
@@ -68,11 +77,17 @@ class Katalog {
   final List<SesOge> ses;
   final List<VideoOge> video;
   final List<Rehber> rehber;
-  Katalog(this.ses, this.video, this.rehber);
+
+  /// İnternetteki katalog uygulamayla gelenden eskiyse kullanılmaz.
+  final int surum;
+  Katalog(this.ses, this.video, this.rehber, {this.surum = 1});
   factory Katalog.oku(String s) {
     final j = jsonDecode(s) as Map;
-    return Katalog([for (final x in j['ses']) SesOge(x)], [for (final x in j['video']) VideoOge(x)], [for (final x in j['rehber']) Rehber(x)]);
+    return Katalog([for (final x in j['ses']) SesOge(x)], [for (final x in j['video']) VideoOge(x), for (final x in j['uzun'] ?? const []) VideoOge(x)], [for (final x in j['rehber']) Rehber(x)], surum: ((j['surum'] ?? 1) as num).toInt());
   }
+
+  /// Bu katalog [paket] yerine kullanılabilir mi?
+  bool guncelMi(Katalog paket) => video.isNotEmpty && surum >= paket.surum;
 }
 
 /// Paketle gelen katalog hemen açılır; internet varsa güncel katalog arkadan indirilir.
@@ -87,7 +102,7 @@ final katalogProvider = StreamProvider<Katalog>((ref) async* {
     } catch (_) {}
   }
   final paket = Katalog.oku(await rootBundle.loadString('assets/icerik/katalog.json', cache: false));
-  if (k == null || k.video.length < paket.video.length || k.ses.length < paket.ses.length || k.rehber.length < paket.rehber.length) k = paket;
+  if (k == null || !k.guncelMi(paket)) k = paket;
   yield k;
   if (Platform.environment.containsKey('FLUTTER_TEST')) return;
   try {
@@ -95,7 +110,7 @@ final katalogProvider = StreamProvider<Katalog>((ref) async* {
     if (r.statusCode == 200) {
       final metin = utf8.decode(r.bodyBytes);
       final yeni = Katalog.oku(metin);
-      if (yeni.video.isNotEmpty) {
+      if (yeni.guncelMi(paket)) {
         await onbellek.writeAsString(metin);
         yield yeni;
       }

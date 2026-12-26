@@ -34,7 +34,7 @@ jobs:
       - name: Ekran görüntülerini ci-ekran dalına koy
         if: always()
         run: |
-          mkdir -p /tmp/cikti && cp app/test/ekran/*.png app/pubspec.lock /tmp/cikti/ || true
+          mkdir -p /tmp/cikti && cp app/test/ekran/*.png app/test/ekran/*.pdf app/pubspec.lock /tmp/cikti/ || true
           cd /tmp/cikti && git init -q -b ci-ekran && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Ekran görüntüleri ${{ github.run_number }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-ekran
@@ -121,7 +121,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: android, path: cikti/, compression-level: 0 }
       - name: Yayımla
-        if: env.IMZALI == '1'
+        if: env.IMZALI == '1' && github.ref == 'refs/heads/main'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
           { git log -1 --format=%B | sed '/^Co-Authored-By/,$d'; echo; echo '---'; echo "Telefona kurmak için BebegimVeBiz.apk dosyasını indirin."; echo "SHA-256: $(sha256sum cikti/BebegimVeBiz.apk | cut -d' ' -f1)"; } > not.md

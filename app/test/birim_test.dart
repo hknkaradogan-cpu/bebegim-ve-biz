@@ -2,12 +2,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:bebegim_ve_biz/ekran/film.dart';
+import 'package:bebegim_ve_biz/ekran/plan.dart' show destekOner;
 import 'package:bebegim_ve_biz/servis/bildirim.dart';
 import 'package:bebegim_ve_biz/servis/guncelleme.dart';
 import 'package:bebegim_ve_biz/servis/icerik.dart';
+import 'package:bebegim_ve_biz/servis/pdf.dart';
 import 'package:bebegim_ve_biz/servis/ses_komut.dart';
 import 'package:bebegim_ve_biz/veri/depo.dart';
 import 'package:bebegim_ve_biz/veri/kayit.dart';
+import 'package:bebegim_ve_biz/veri/plan.dart';
 import 'package:bebegim_ve_biz/veri/sabitler.dart';
 import 'package:bebegim_ve_biz/veri/vt.dart';
 import 'package:bebegim_ve_biz/veri/yardim.dart';
@@ -167,6 +170,98 @@ void main() {
     expect(l.firstWhere((h) => h.anahtar == 'h').t, DateTime(2026, 12, 27, 9));
   });
 
+  group('doğum sonrası rehber', () {
+    final dogum = DateTime(2026, 12, 1);
+    Kayit bebek() => Kayit(id: 'bebek', tur: 'profil', veri: {'dogdu': true, 'dogum': dogum.millisecondsSinceEpoch}, guncel: 1);
+
+    test('adımlar geçerli: kaynaklı, sıralı ve tekil', () {
+      expect(dogumPlani.map((p) => p.id).toSet().length, dogumPlani.length);
+      for (final p in dogumPlani) {
+        expect(p.son, greaterThanOrEqualTo(p.ilk), reason: p.id);
+        expect(Uri.parse(p.url).scheme, 'https', reason: p.id);
+        expect(planGruplari.containsKey(p.grup), true, reason: p.id);
+      }
+    });
+    test('güne göre doğru adımlar gelir', () async {
+      final c = await kap([bebek()]);
+      c.read(depoProvider);
+      final d = c.read(depoProvider.notifier);
+      List<String> g(int n) => [for (final p in bugunkuPlan(d, n)) p.id];
+      expect(g(3), containsAll(['topuk', 'hafta1', 'nufus', 'isitme', 'dvit', 'anne1']));
+      expect(g(3).first, 'anne1', reason: 'süresi en yakın dolan başta');
+      expect(g(15), containsAll(['gun15', 'anne2', 'nufus']));
+      expect(g(31), isNot(contains('nufus')));
+      expect(g(35), containsAll(['gun41', 'anne3', 'kalca']));
+      expect(g(185), containsAll(['gida', 'ay6']));
+      expect(g(5000), isEmpty);
+    });
+    test('yapıldı işareti listeden ve bildirimden çıkarır', () async {
+      final c = await kap([bebek()]);
+      c.read(depoProvider);
+      final d = c.read(depoProvider.notifier);
+      final an = DateTime(2026, 12, 2, 8);
+      List<String> h() => [for (final x in yaklasanlar(d, an)) x.anahtar];
+      expect(h(), containsAll(['plan-topuk', 'plan-nufus', 'plans-nufus', 'plan-ay2']));
+      expect(yaklasanlar(d, an).firstWhere((x) => x.anahtar == 'plan-topuk').t, DateTime(2026, 12, 4, 10));
+      expect(yaklasanlar(d, an).firstWhere((x) => x.anahtar == 'plans-nufus').t, DateTime(2026, 12, 26, 10));
+      await d.kaydet('plan', {'yapildi': true, 't': an.millisecondsSinceEpoch}, id: 'plan_nufus');
+      expect(h().where((x) => x.contains('nufus')), isEmpty);
+      expect(planDurumu(dogumPlani.firstWhere((p) => p.id == 'nufus'), 3, planYapildi(d, dogumPlani.firstWhere((p) => p.id == 'nufus'))), PlanDurum.yapildi);
+      await d.ayar.setBool('planKapali', true);
+      expect(h().where((x) => x.startsWith('plan')), isEmpty);
+    });
+    test('doğumdan önce rehber bildirimi yok', () async {
+      final c = await kap([const Kayit(id: 'bebek', tur: 'profil', veri: {'dogdu': false}, guncel: 1)]);
+      c.read(depoProvider);
+      expect(yaklasanlar(c.read(depoProvider.notifier), DateTime(2026, 12, 2)), isEmpty);
+    });
+    test('her yaş için günün önerisi var', () {
+      for (var ay = 0; ay < 60; ay++) {
+        expect(gununOnerisi(ay, ay * 30), isNotEmpty);
+      }
+    });
+  });
+
+  test('ateş yorumu yaşa göre değişir', () {
+    expect(atesYorumu(38, 1).$1, AtesDurum.acil);
+    expect(atesYorumu(37.9, 1).$1, AtesDurum.normal);
+    expect(atesYorumu(38.5, 4).$1, AtesDurum.dikkat);
+    expect(atesYorumu(39, 5).$1, AtesDurum.acil);
+    expect(atesYorumu(39, 12).$1, AtesDurum.dikkat);
+    expect(atesYorumu(35.9, 12).$1, AtesDurum.acil);
+  });
+
+  test('anneye destek önerisi üç zor günde çıkar', () {
+    final an = DateTime(2026, 12, 26, 12);
+    Kayit k(int gun, int ruh) => Kayit(id: '$gun', tur: 'anne', veri: {'ruh': ruh, 't': an.subtract(Duration(days: gun)).millisecondsSinceEpoch}, guncel: 1);
+    expect(destekOner([k(1, 2), k(2, 1)], an), false);
+    expect(destekOner([k(1, 2), k(2, 1), k(5, 2)], an), true);
+    expect(destekOner([k(1, 2), k(2, 1), k(20, 1)], an), false);
+  });
+
+  test('doktor özeti PDF olarak üretilir', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    final an = DateTime.now();
+    int g(int n, [int s = 9]) => DateTime(an.year, an.month, an.day - n, s).millisecondsSinceEpoch;
+    final c = await kap([
+      Kayit(id: 'bebek', tur: 'profil', veri: {'ad': 'Çağrı Işıl', 'dogdu': true, 'dogum': g(80)}, guncel: 1),
+      for (var i = 1; i < 6; i++) ...[
+        Kayit(id: 'm$i', tur: 'takip', veri: {'tip': 'mama', 't': g(i), 'miktar': 90}, guncel: 1),
+        Kayit(id: 'u$i', tur: 'takip', veri: {'tip': 'uyku', 't': g(i, 12), 'bitis': g(i, 14)}, guncel: 1),
+      ],
+      Kayit(id: 'o', tur: 'olcum', veri: {'t': g(3), 'kilo': 4.8, 'boy': 56.5}, guncel: 1),
+      Kayit(id: 'a', tur: 'ates', veri: {'t': g(2), 'derece': 38.1}, guncel: 1),
+      Kayit(id: 'a0', tur: 'asi', veri: {'t': g(80), 'yapildi': true}, guncel: 1),
+      Kayit(id: 'n', tur: 'saglik_not', veri: {'t': g(2), 'ad': 'Pişik', 'metin': 'Krem sürüldü'}, guncel: 1),
+    ]);
+    c.read(depoProvider);
+    final b = await ozetPdf(c.read(depoProvider.notifier), an, gun: 7, notlar: true, sorular: 'Gece kaç kez uyandırmalıyız?');
+    expect(String.fromCharCodes(b.take(5)), '%PDF-');
+    expect(b.length, greaterThan(8000));
+    Directory('test/ekran').createSync(recursive: true);
+    File('test/ekran/doktor_ozeti.pdf').writeAsBytesSync(b);
+  });
+
   test('aşı takvimi 1 Eylül 2026 güncellemesini içerir', () {
     expect(asiTakvimi.firstWhere((a) => a.ay == 48).asilar, contains('Suçiçeği (2. doz)'));
     expect(asiTakvimi.map((a) => a.ay), [0, 2, 4, 6, 9, 12, 18, 24, 48, 156]);
@@ -190,14 +285,22 @@ void main() {
   group('içerik kataloğu', () {
     final k = Katalog.oku(File('assets/icerik/katalog.json').readAsStringSync());
     test('bütün öğelerin dosyası ve kaynağı var', () {
-      expect(k.ses.length, greaterThan(40));
-      expect(k.video.length, greaterThan(30));
+      expect(k.ses.length, greaterThan(100));
+      expect(k.video.length, greaterThan(85));
+      expect({for (final x in [...k.ses.map((s) => s.id), ...k.video.map((v) => v.id)]) x}.length, k.ses.length + k.video.length, reason: 'kimlikler tekil olmalı');
       for (final s in k.ses) {
         expect(s.kaynak, isNotEmpty);
         expect(File(s.gomulu ? 'assets/ses/${s.id}.m4a' : '../icerik/ses/${s.id}.m4a').existsSync(), true, reason: s.id);
       }
       for (final v in k.video) {
-        expect(File('../icerik/video/${v.id}.mp4').existsSync(), true, reason: v.id);
+        if (v.kat == 'uzun') {
+          expect(v.url, contains('/medya/uzun/'));
+          expect(v.boyut, greaterThan(500000));
+          expect(v.dongu || v.sure > 400, true, reason: v.id);
+        } else {
+          final f = File('../icerik/video/${v.id}.mp4');
+          expect(f.existsSync() && f.lengthSync() > 300000, true, reason: '${v.id} bozuk ya da yok');
+        }
         expect(File('assets/kapak/${v.id}.jpg').existsSync(), true, reason: v.id);
         expect(v.ay, greaterThanOrEqualTo(24));
       }
@@ -207,6 +310,13 @@ void main() {
           expect(Uri.parse(u).scheme, 'https');
         }
       }
+    });
+    test('eski çevrimiçi katalog yeni paketi ezmez', () {
+      final eski = Katalog(k.ses, k.video, k.rehber, surum: k.surum - 1), yeni = Katalog(k.ses, k.video.take(3).toList(), k.rehber, surum: k.surum + 1);
+      expect(eski.guncelMi(k), false);
+      expect(yeni.guncelMi(k), true);
+      expect(k.guncelMi(k), true);
+      expect(Katalog(k.ses, const [], k.rehber, surum: 99).guncelMi(k), false);
     });
     test('yayındaki katalog paketle aynı biçimde', () => expect(jsonDecode(File('../icerik/katalog.json').readAsStringSync()), isA<Map>()));
   });

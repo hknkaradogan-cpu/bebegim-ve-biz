@@ -4,16 +4,22 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_player/video_player.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../servis/icerik.dart';
 import '../servis/ses_calar.dart';
 import '../tema.dart';
+import '../veri/depo.dart';
+import '../veri/yardim.dart';
 import 'ortak.dart';
 import 'videolar.dart';
 
 class Oynatici extends ConsumerStatefulWidget {
   final VideoOge v;
-  const Oynatici(this.v, {super.key});
+
+  /// Önceki video tam ekranken bittiyse sıradaki de tam ekran açılır.
+  final bool tam;
+  const Oynatici(this.v, {super.key, this.tam = false});
   @override
   ConsumerState<Oynatici> createState() => _OynaticiState();
 }
@@ -24,22 +30,28 @@ class _OynaticiState extends ConsumerState<Oynatici> {
   double? _ind = 0;
   String? _hata;
   bool _tam = false, _kumanda = true;
-  Timer? _gizle;
+  Timer? _gizle, _uyku;
+  DateTime? _bitis;
   int _sonYazilan = -1;
+  bool _devret = false, _kurulu = false;
+
+  bool get _oto => ref.read(ayarProvider).getBool('otoSonraki') == true;
+  List<VideoOge> get _diger => (ref.read(katalogProvider).value?.video ?? const <VideoOge>[]).where((x) => x.kat == v.kat && x.id != v.id).toList();
 
   VideoOge get v => widget.v;
 
   @override
   void initState() {
     super.initState();
+    if (widget.tam) _tamEkran(true);
     _ac();
+    _kurulu = true;
   }
 
   Future<void> _ac() async {
-    setState(() {
-      _ind = 0;
-      _hata = null;
-    });
+    _ind = 0;
+    _hata = null;
+    if (_kurulu) setState(() {});
     try {
       if (ref.read(sesProvider).oge != null) await ref.read(sesProvider.notifier).kapat();
       final f = await ref.read(medyaProvider).indir(v.id, 'mp4', v.url, (x) {
@@ -54,6 +66,11 @@ class _OynaticiState extends ConsumerState<Oynatici> {
       }
       final y = _iz.yer(v.id);
       if (y > 3 && y < c.value.duration.inSeconds - 4) await c.seekTo(Duration(seconds: y));
+      if (v.dongu) await c.setLooping(true);
+      if (!mounted) {
+        await c.dispose();
+        return;
+      }
       c.addListener(_dinle);
       setState(() {
         _c = c;
@@ -61,6 +78,8 @@ class _OynaticiState extends ConsumerState<Oynatici> {
       });
       _iz.izlendi(v.id);
       await c.play();
+      // Uzun videoda ekran kendiliğinden kararmasın.
+      WakelockPlus.enable().ignore();
       _gizleSonra();
     } catch (_) {
       if (!mounted) return;
@@ -78,7 +97,17 @@ class _OynaticiState extends ConsumerState<Oynatici> {
       _sonYazilan = s;
       _iz.yerYaz(v.id, s >= d.duration.inSeconds - 3 ? 0 : s);
     }
-    if (d.isCompleted && !_kumanda && mounted) setState(() => _kumanda = true);
+    if (!d.isCompleted || !mounted || _devret) return;
+    if (_oto && !v.dongu) {
+      final l = ref.read(katalogProvider).value?.video.where((x) => x.kat == v.kat).toList() ?? const <VideoOge>[];
+      final i = l.indexWhere((x) => x.id == v.id);
+      if (i >= 0 && l.length > 1) {
+        _devret = true;
+        Navigator.of(context).pushReplacement(MaterialPageRoute<void>(builder: (_) => Oynatici(l[(i + 1) % l.length], tam: _tam)));
+        return;
+      }
+    }
+    if (!_kumanda) setState(() => _kumanda = true);
   }
 
   void _gizleSonra() {
@@ -88,8 +117,37 @@ class _OynaticiState extends ConsumerState<Oynatici> {
     });
   }
 
+  Future<void> _uykuKur() async {
+    final m = await altPanel<int>(
+      context,
+      (x) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Video ne zaman kapansın?', style: Theme.of(x).textTheme.titleLarge),
+        const SizedBox(height: 14),
+        Wrap(spacing: 10, runSpacing: 10, children: [for (final m in const [10, 15, 30, 45, 60]) ActionChip(label: Text('$m dakika'), onPressed: () => Navigator.pop(x, m)), ActionChip(label: const Text('Kapalı'), onPressed: () => Navigator.pop(x, 0))]),
+      ]),
+    );
+    if (m == null || !mounted) return;
+    _uyku?.cancel();
+    setState(() => _bitis = m == 0 ? null : DateTime.now().add(Duration(minutes: m)));
+    if (m == 0) return;
+    _uyku = Timer(Duration(minutes: m), () async {
+      if (!mounted) return;
+      await _c?.pause();
+      if (!mounted) return;
+      if (_tam) await _tamEkran(false);
+      if (!mounted) return;
+      setState(() {
+        _bitis = null;
+        _kumanda = true;
+      });
+      WakelockPlus.disable().ignore();
+      bilgi(context, 'Süre doldu, video durduruldu.');
+    });
+  }
+
   Future<void> _tamEkran(bool a) async {
-    setState(() => _tam = a);
+    _tam = a;
+    if (_kurulu) setState(() {});
     await SystemChrome.setPreferredOrientations(a ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight] : [DeviceOrientation.portraitUp]);
     await SystemChrome.setEnabledSystemUIMode(a ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge);
   }
@@ -97,9 +155,11 @@ class _OynaticiState extends ConsumerState<Oynatici> {
   @override
   void dispose() {
     _gizle?.cancel();
+    _uyku?.cancel();
     _c?.removeListener(_dinle);
     _c?.dispose();
-    if (_tam) {
+    if (!_devret) WakelockPlus.disable().ignore();
+    if (_tam && !_devret) {
       SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
@@ -201,22 +261,28 @@ class _OynaticiState extends ConsumerState<Oynatici> {
         child: Scaffold(backgroundColor: Colors.black, body: Center(child: _oynat())),
       );
     }
-    final diger = (ref.watch(katalogProvider).value?.video ?? []).where((x) => x.kat == v.kat && x.id != v.id).take(8).toList();
+    ref.watch(katalogProvider);
+    final diger = _diger.take(8).toList();
     final fav = _iz.favori(v.id);
     return Scaffold(
-      appBar: AppBar(title: Text(videoKat[v.kat] ?? 'Video'), actions: [IconButton(tooltip: fav ? 'Favorilerden çıkar' : 'Favorilere ekle', onPressed: () => _iz.favoriDegis(v.id), icon: Icon(fav ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: R.pembe))]),
+      appBar: AppBar(title: Text(videoKat[v.kat] ?? 'Video'), actions: [IconButton(tooltip: 'Kapanma süresi', onPressed: _uykuKur, icon: Icon(Icons.bedtime_rounded, color: _bitis == null ? R.soluk : R.lavanta)), IconButton(tooltip: fav ? 'Favorilerden çıkar' : 'Favorilere ekle', onPressed: () => _iz.favoriDegis(v.id), icon: Icon(fav ? Icons.favorite_rounded : Icons.favorite_border_rounded, color: R.pembe))]),
       body: ListView(padding: const EdgeInsets.only(bottom: 30), children: [
         _oynat(),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(v.ad, style: Theme.of(context).textTheme.headlineSmall),
-            Text('${dakika(v.sure)} · ${v.ay >= 24 ? '${v.ay ~/ 12} yaş ve üzeri' : '${v.ay}–${v.enCok} ay'}', style: const TextStyle(color: R.soluk, fontWeight: FontWeight.w700)),
+            if (_bitis != null) Text('Kapanma saati: ${saat(_bitis!)}', style: const TextStyle(color: R.lavanta, fontWeight: FontWeight.w700)),
+            Text('${v.dongu ? 'Kesintisiz' : dakika(v.sure)}${v.boyut > 0 ? ' · ${(v.boyut / 1048576).round()} MB' : ''} · ${v.ay >= 24 ? '${v.ay ~/ 12} yaş ve üzeri' : '${v.ay}–${v.enCok} ay'}', style: const TextStyle(color: R.soluk, fontWeight: FontWeight.w700)),
             const SizedBox(height: 10),
             Text(v.acik, style: Theme.of(context).textTheme.bodyLarge),
             const SizedBox(height: 12),
             Text(['Kaynak: ${v.kaynak}', if (v.uzman.isNotEmpty) 'Uzman: ${v.uzman}', if (v.yayin.isNotEmpty) 'Yayın tarihi: ${v.yayin}'].join('\n'), style: Theme.of(context).textTheme.bodySmall),
             if (uzmanKat.contains(v.kat)) const Padding(padding: EdgeInsets.only(top: 10), child: Text('Bu içerik doktor tavsiyesinin yerine geçmez.', style: TextStyle(color: R.turuncu, fontWeight: FontWeight.w700))),
+            if (diger.isNotEmpty && !v.dongu) SwitchListTile(contentPadding: EdgeInsets.zero, value: _oto, onChanged: (x) async {
+              await ref.read(ayarProvider).setBool('otoSonraki', x);
+              if (mounted) setState(() {});
+            }, title: const Text('Bitince sıradaki başlasın', style: TextStyle(fontWeight: FontWeight.w700))),
             if (diger.isNotEmpty) const Bolum('Benzer videolar'),
             for (final x in diger)
               Padding(

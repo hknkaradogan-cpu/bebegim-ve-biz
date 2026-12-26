@@ -179,7 +179,7 @@ def hayvan(g, ad, x, y, k=1., t=0., ag='gul', kirp=None, el=0., bas=0.):
         kirp = 1. if p < .13 else 0.
     nef = 1+.012*math.sin(t*2.4)
     ko = karis(r, '#6A4A6A', .16)
-    c.save(); c.translate(x, y); c.scale(k, k)
+    c.save(); c.translate(x, y); c.scale(max(k, .001), max(k, .001))
     g.el(0, 172, 92, 14, '#5A3E6B', .13)
     if 'kuyruk' in h['ek']:
         g.el(82, 60, 42, 84, ko, aci=.3); g.el(92, 20, 24, 40, karis(r, '#ffffff', .3), aci=.3)
@@ -333,7 +333,7 @@ def insan(g, x, y, k, ten='#FFDCC2', sac='#6B4636', tip='bebek', kiyafet='#8FD3C
     c = g.c
     if kirp is None:
         kirp = 1. if (t+x*.01) % 3.7 < .13 else 0.
-    c.save(); c.translate(x, y); c.scale(k, k)
+    c.save(); c.translate(x, y); c.scale(max(k, .001), max(k, .001))
     if govde:
         g.el(0, 128, 78 if tip != 'bebek' else 62, 62, kiyafet)
     if tip == 'anne':
@@ -364,7 +364,7 @@ def insan(g, x, y, k, ten='#FFDCC2', sac='#6B4636', tip='bebek', kiyafet='#8FD3C
 def deniz(g, ad, x, y, k=1., t=0., ag='gul'):
     c = g.c
     kirp = 1. if (t+len(ad)) % 3.3 < .13 else 0.
-    c.save(); c.translate(x, y); c.rotate(.04*math.sin(t*1.6)); c.scale(k, k)
+    c.save(); c.translate(x, y); c.rotate(.04*math.sin(t*1.6)); c.scale(max(k, .001), max(k, .001))
     if ad == 'Balık':
         w = 14*math.sin(t*6)
         g.cok([(-80, 0), (-146, -52+w), (-128, 0), (-146, 52+w)], '#FF8A5C', 1, 18)
@@ -443,7 +443,7 @@ def _sirin(g, y=6, k=1., t=0., ara=28):
 
 def yiyecek(g, ad, x, y, k=1., t=0.):
     c = g.c
-    c.save(); c.translate(x, y); c.rotate(.05*math.sin(t*2)); c.scale(k, k)
+    c.save(); c.translate(x, y); c.rotate(.05*math.sin(t*2)); c.scale(max(k, .001), max(k, .001))
     if ad == 'Elma':
         g.el(-34, 6, 66, 78, '#F2545B'); g.el(34, 6, 66, 78, '#F2545B'); g.cizgi([(0, -62), (8, -98)], '#8A5A3B', 11); _yaprak(g, 40, -92); g.el(-58, -26, 12, 22, '#fff', .45, .5); _sirin(g, 4, 1, t)
     elif ad == 'Muz':
@@ -526,7 +526,7 @@ def _teker(g, x, y, r, t):
 
 def tasit(g, ad, x, y, k=1., t=0.):
     c = g.c
-    c.save(); c.translate(x, y+2*math.sin(t*9)); c.scale(k, k)
+    c.save(); c.translate(x, y+2*math.sin(t*9)); c.scale(max(k, .001), max(k, .001))
     if ad == 'Araba':
         g.kutu(-78, -74, 150, 90, 40, '#FF7A8A'); g.kutu(-62, -60, 56, 48, 16, '#CFF0FF'); g.kutu(4, -60, 54, 48, 16, '#CFF0FF'); g.kutu(-134, -20, 268, 72, 32, '#FF7A8A'); g.el(124, 6, 11, 13, '#FFE27A'); g.kutu(-134, 26, 268, 12, 6, '#fff', .5)
         _teker(g, -74, 54, 32, t); _teker(g, 78, 54, 32, t)
@@ -587,7 +587,7 @@ def balon(g, x, y, k, renk, t=0., ip=True):
 
 def kelebek(g, x, y, k, renk, t=0., aci=0.):
     c = g.c; f = .35+.65*abs(math.sin(t*5))
-    c.save(); c.translate(x, y); c.rotate(aci); c.scale(k, k)
+    c.save(); c.translate(x, y); c.rotate(aci); c.scale(max(k, .001), max(k, .001))
     for sx in (-1, 1):
         c.save(); c.scale(sx*f, 1)
         g.el(34, -22, 34, 30, renk, aci=-.5); g.el(26, 22, 24, 22, karis(renk, '#ffffff', .35), aci=.5); g.el(38, -24, 13, 12, '#fff', .75); c.restore()

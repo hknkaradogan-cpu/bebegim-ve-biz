@@ -723,7 +723,9 @@ def uret(a):
         t = i/FPS; c.save(); kare(g, t); f = max(1-t/.4, (t-D+.6)/.5, 0)
         if f > 0: g.kutu(0, 0, W, H, 0, '#FFF6F8', min(1, f))
         c.restore(); s.flush(); p.stdin.write(s.get_data())
-    p.stdin.close(); p.wait(); os.remove(ses_y); print(id, v['ad'], round(D), os.path.getsize(yol)//1024, 'KB', flush=True)
+    p.stdin.close(); p.wait(); os.remove(ses_y)
+    sn = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', yol], capture_output=True, text=True).stdout.strip()
+    ok = bool(sn) and abs(float(sn)-D) < 2; print(id, v['ad'], round(D), os.path.getsize(yol)//1024, 'KB', '' if ok else 'HATA', flush=True); return ok
 
 
 def kapak(out):
@@ -735,8 +737,15 @@ def kapak(out):
     json.dump(kat, open(f'{out}/video.json', 'w'), ensure_ascii=False, indent=1)
 
 
-if __name__ == '__main__':
+def ana():
+    import ses_ek, video_ek  # ikinci paketler
     if sys.argv[1] == '--kapak': kapak(sys.argv[2])
     else:
         os.makedirs(sys.argv[1], exist_ok=True)
-        with Pool(2) as p: p.map(uret, [(v['id'], sys.argv[1]) for v in V if len(sys.argv) < 3 or v['id'] in sys.argv[2:]], chunksize=1)
+        with Pool(2) as p: h = p.map(uret, [(v['id'], sys.argv[1]) for v in V if len(sys.argv) < 3 or v['id'] in sys.argv[2:]], chunksize=1)
+        assert all(h), 'Bazı videolar üretilemedi'
+
+
+if __name__ == '__main__':
+    import video  # paketler aynı modüle eklensin
+    video.ana()

@@ -8,6 +8,7 @@ import 'ekran/ana.dart';
 import 'ekran/gelisim.dart';
 import 'ekran/kabuk.dart';
 import 'ekran/kurulum.dart';
+import 'ekran/plan.dart';
 import 'ekran/takip.dart';
 import 'ekran/videolar.dart';
 import 'servis/bildirim.dart';
@@ -58,7 +59,10 @@ class _UygulamaState extends ConsumerState<Uygulama> {
   @override
   void initState() {
     super.initState();
-    ref.read(bildirimProvider).tiklandi = (h) => _r.go(h == 'mesaj' || h == 'aile' ? '/aile' : '/');
+    ref.read(bildirimProvider).tiklandi = (h) {
+      _r.go(h == 'mesaj' || h == 'aile' ? '/aile' : '/');
+      if (h == 'plan') _r.routerDelegate.navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => const PlanEkrani()));
+    };
   }
 
   @override

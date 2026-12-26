@@ -8,7 +8,8 @@
 |---|---|
 | `app/` | Flutter uygulaması (Riverpod, GoRouter, SQLite, Firebase) |
 | `firebase/` | Firestore güvenlik kuralları ve testleri |
-| `icerik/` | Yayındaki ninni, video ve rehber kataloğu. `katalog.json` değişince uygulamalar yeni içeriği kendiliğinden alır. |
+| `icerik/` | Yayındaki ninni, video ve rehber kataloğu. `katalog.json` değişince uygulamalar yeni içeriği kendiliğinden alır (`icerik/olustur.py` ile üretilir; `surum` numarası uygulamadakinden küçük olmamalıdır). |
+| `medya` dalı | Uzun videolar. Uygulama bunları doğrudan bu daldan indirir. |
 | `medya_uretim/` | Ninni ve videoları üreten kod. Bütün görüntü ve sesler özgündür; klasik ezgiler kamu malıdır. |
 | `.github/workflows/` | Her değişiklikte test, APK ve iOS derlemesi |
 

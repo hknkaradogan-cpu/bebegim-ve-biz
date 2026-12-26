@@ -9,6 +9,7 @@ import '../veri/depo.dart';
 import '../veri/sabitler.dart';
 import '../veri/yardim.dart';
 import 'anilar.dart';
+import 'araclar.dart';
 import 'ayarlar.dart';
 import 'foto_sec.dart';
 import 'gelisim.dart';
@@ -16,6 +17,7 @@ import 'hesap.dart';
 import 'kayit_paneli.dart';
 import 'listeler.dart';
 import 'ortak.dart';
+import 'plan.dart';
 
 class AnaEkran extends ConsumerWidget {
   const AnaEkran({super.key});
@@ -65,7 +67,7 @@ class AnaEkran extends ConsumerWidget {
             Kart(
               ic: const EdgeInsets.symmetric(vertical: 6),
               child: Column(children: [
-                for (final h in hat) ListTile(leading: IkonKutu(h.anahtar.startsWith('asi') ? Icons.vaccines_rounded : Icons.notifications_active_rounded, R.turuncuAcik, R.turuncu, boy: 44), title: Text(h.baslik, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${gunAdi(h.t)} ${saat(h.t)}${h.govde.isEmpty || h.govde == 'Hatırlatma' || h.govde == 'Günlük hatırlatma' ? '' : '\n${h.govde}'}'), onTap: () => sayfa(context, h.anahtar.startsWith('asi') ? const AsiEkrani() : const HatirlatmaEkrani())),
+                for (final h in hat) ListTile(leading: IkonKutu(h.anahtar.startsWith('asi') ? Icons.vaccines_rounded : h.anahtar.startsWith('plan') ? Icons.auto_awesome_rounded : Icons.notifications_active_rounded, R.turuncuAcik, R.turuncu, boy: 44), title: Text(h.baslik, style: const TextStyle(fontWeight: FontWeight.w700)), subtitle: Text('${gunAdi(h.t)} ${saat(h.t)}${h.govde.isEmpty || h.govde == 'Hatırlatma' || h.govde == 'Günlük hatırlatma' ? '' : '\n${h.govde}'}', maxLines: 3, overflow: TextOverflow.ellipsis), onTap: () => sayfa(context, h.anahtar.startsWith('asi') ? const AsiEkrani() : h.anahtar.startsWith('plan') ? const PlanEkrani() : const HatirlatmaEkrani())),
               ]),
             ),
           Bolum('Anne–baba görevleri', eylem: 'Tümü', onTap: () => sayfa(context, const ListeEkrani('gorev'))),
@@ -105,6 +107,8 @@ class AnaEkran extends ConsumerWidget {
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Ikon(ikon, boy: 46), const SizedBox(height: 6), FittedBox(child: Text(ad, style: TextStyle(fontFamily: 'Baloo', fontSize: 16, fontWeight: FontWeight.w700, color: r)))]),
         );
     return [
+      const PlanKarti(),
+      const SizedBox(height: 14),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Expanded(child: _SonKart('Son beslenme', bes == null ? 'Henüz kayıt yok' : once(bes.t), bes == null ? '' : '${tipler[bes.metin('tip')]?.ad ?? ''} ${kayitAyrinti(bes)}'.trim(), const Color(0xFFFFEEF3), R.pembe)),
         const SizedBox(width: 12),
@@ -133,6 +137,8 @@ class AnaEkran extends ConsumerWidget {
           const Icon(Icons.chevron_right_rounded, color: R.soluk),
         ]),
       ),
+      const Bolum('Araçlar'),
+      const AracIzgara(),
     ];
   }
 
@@ -176,6 +182,8 @@ class AnaEkran extends ConsumerWidget {
         kutu('Bebek alışverişi', Icons.shopping_bag_rounded, R.turuncuAcik, R.turuncu, oran('alisveris'), const ListeEkrani('alisveris')),
         kutu('Randevular', Icons.event_available_rounded, R.maviAcik, R.mavi, rnd.isEmpty ? 'Randevu ekleyin' : '${kisaTarih(rnd.last.t)} ${saat(rnd.last.t)}', const RandevuEkrani()),
         kutu('Hazırlıklar', Icons.checklist_rounded, R.mintAcik, R.mint, oran('gorev'), const ListeEkrani('gorev')),
+        kutu('Acil durum', Icons.emergency_rounded, const Color(0xFFFFDDE1), const Color(0xFFC93A4E), '112 ve belirtiler', const AcilEkrani()),
+        kutu('Doğumdan sonra', Icons.auto_awesome_rounded, R.pembeAcik, R.pembe, 'Adım adım rehber', const PlanEkrani()),
       ]),
     ];
   }
@@ -189,6 +197,9 @@ Future<void> dogumOnayla(BuildContext c, WidgetRef ref) async {
   if (!await onay(c, 'Hoş geldin bebek!', 'Doğum tarihi ${tarih(t)} olarak kaydedilsin mi? Uygulama doğum sonrası moda geçecek.', evet: 'Onayla', tehlike: false)) return;
   final d = ref.read(depoProvider.notifier);
   await d.guncelle(d.bebek!, {'dogdu': true, 'dogum': t.millisecondsSinceEpoch});
+  // Doğum sonrası rehber kendiliğinden başlar; bildirim izni burada istenir.
+  await ref.read(bildirimProvider).izinIste();
+  if (c.mounted) await sayfa(c, const PlanEkrani());
 }
 
 class _SonKart extends StatelessWidget {

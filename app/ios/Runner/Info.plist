@@ -35,7 +35,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>Bebeğinizin ve ailenizin fotoğrafını çekmek için kullanılır.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Sesle kayıt eklemek için konuşmanızı dinler.</string>
+	<string>Sesle kayıt eklemek ve kendi ninninizi kaydetmek için kullanılır.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Seçtiğiniz fotoğraf ve videoları anılarınıza eklemek için kullanılır.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

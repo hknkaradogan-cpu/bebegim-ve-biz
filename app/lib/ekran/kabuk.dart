@@ -8,6 +8,7 @@ import '../tema.dart';
 import '../veri/yardim.dart';
 import 'guncelleme_ekrani.dart';
 import 'ortak.dart';
+import 'videolar.dart' show sozGoster;
 
 class Kabuk extends ConsumerWidget {
   final StatefulNavigationShell k;
@@ -59,18 +60,20 @@ class MiniCalar extends ConsumerWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(o.ad, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
               Text(
-                s.hata ?? (s.indirme != null ? 'İndiriliyor %${(s.indirme! * 100).round()}' : (s.kalan != null ? '${sureMetni(s.kalan! + const Duration(seconds: 59))} sonra kapanacak' : 'Ekran kapalıyken de çalar')),
+                s.hata ?? (s.indirme != null ? 'İndiriliyor %${(s.indirme! * 100).round()}' : [if (s.sira != null) '${s.sira!.$1}/${s.sira!.$2}', if (s.kalan != null) '${sureMetni(s.kalan! + const Duration(seconds: 59))} sonra kapanacak' else if (s.sira != null) 'sırayla çalıyor' else 'Ekran kapalıyken de çalar'].join(' · ')),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.white70, fontSize: 12.5),
               ),
             ]),
           ),
+          if (o.soz.isNotEmpty && s.sira == null) IconButton(tooltip: 'Sözlerini aç', onPressed: () => sozGoster(context, o), icon: const Icon(Icons.lyrics_outlined, color: Colors.white70)),
           IconButton(tooltip: 'Uyku zamanlayıcısı', onPressed: () => zamanlayiciSec(context, ref), icon: Icon(Icons.timer_outlined, color: s.kalan == null ? Colors.white70 : const Color(0xFFFFE08A))),
           if (s.indirme != null)
             const SizedBox(width: 48, child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white))))
           else
             IconButton(tooltip: s.caliyor ? 'Duraklat' : 'Çal', onPressed: () => c.cal(o), icon: Icon(s.caliyor ? Icons.pause_rounded : Icons.play_arrow_rounded, color: Colors.white, size: 32)),
+          if (s.sira != null) IconButton(tooltip: 'Sıradaki', onPressed: c.sonraki, icon: const Icon(Icons.skip_next_rounded, color: Colors.white, size: 28)),
           IconButton(tooltip: 'Kapat', onPressed: c.kapat, icon: const Icon(Icons.close_rounded, color: Colors.white70)),
         ]),
       ),

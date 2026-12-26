@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:bebegim_ve_biz/ekran/kendi_ninnim.dart';
 import 'package:bebegim_ve_biz/firebase_ayar.dart';
 import 'package:bebegim_ve_biz/servis/bildirim.dart';
 import 'package:bebegim_ve_biz/servis/bulut.dart';
@@ -22,6 +23,7 @@ import 'package:integration_test/integration_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:just_audio_background/just_audio_background.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:video_player/video_player.dart';
 
@@ -173,6 +175,40 @@ void main() {
     await s.cal(k.ses.firstWhere((x) => !x.gomulu));
     await bekle(() => c.read(sesProvider).caliyor, 'indirilen ninni', sn: 60);
     await s.kapat();
+    debugPrint('ADIM: sırayla çalma');
+    await s.sirayla(k.ses.where((x) => x.gomulu && x.kat == 'ninni').take(3).toList());
+    await bekle(() => c.read(sesProvider).caliyor && c.read(sesProvider).sira == (1, 3), 'liste başladı');
+    await s.sonraki();
+    await bekle(() => c.read(sesProvider).caliyor && c.read(sesProvider).sira == (2, 3), 'listede sıradaki');
+    await s.kapat();
+    debugPrint('ADIM: uzun video');
+    final u = k.video.firstWhere((x) => x.dongu);
+    final uf = await c.read(medyaProvider).indir(u.id, 'mp4', u.url, (_) {});
+    expect((await uf.length() - u.boyut).abs() < 10, true, reason: 'uzun video eksiksiz inmeli');
+    final up = VideoPlayerController.file(uf);
+    await up.initialize();
+    await up.setLooping(true);
+    expect((up.value.duration.inSeconds - u.sure).abs() <= 2, true);
+    await up.dispose();
+    debugPrint('ADIM: kendi ninnim');
+    final kn = c.read(kendiNinniProvider.notifier);
+    final yol = await kn.yeniYol();
+    final r = AudioRecorder();
+    if (await r.hasPermission(request: false)) {
+      await r.start(const RecordConfig(encoder: AudioEncoder.aacLc, bitRate: 96000, sampleRate: 44100, numChannels: 1), path: yol);
+      await Future<void>.delayed(const Duration(seconds: 3));
+      final y = await r.stop();
+      await kn.ekle(y!, 'Deneme ninnisi', 3, 'Anne');
+      expect(File(y).lengthSync(), greaterThan(1000));
+      await s.cal(c.read(kendiNinniProvider).single);
+      await bekle(() => c.read(sesProvider).caliyor, 'kendi kaydı çalıyor');
+      await kn.sil(c.read(kendiNinniProvider).single);
+      expect(File(y).existsSync(), false);
+      debugPrint('ADIM: kendi ninnim kaydedildi ve çaldı');
+    } else {
+      fail('Test telefonunda mikrofon izni verilmedi');
+    }
+    await r.dispose();
     final v = k.video.first;
     debugPrint('ADIM: video');
     final f = await c.read(medyaProvider).indir(v.id, 'mp4', v.url, (_) {});
@@ -215,12 +251,19 @@ void main() {
     await dur(1);
     await t.tap(find.text('Uygulamayı aç'));
     await dur(3);
+    expect(find.text('Bugün ne yapmalı?'), findsOneWidget);
+    await t.ensureVisible(find.text('Uyudu'));
+    await dur(1);
     await t.tap(find.text('Uyudu'));
     await dur(3);
     expect(c.read(depoProvider.notifier).suruyorUyku, isNotNull);
     await t.tap(find.text('Videolar').last);
     await dur(2);
     await t.tap(find.text('Çocuk videoları'));
+    await dur(2);
+    await t.ensureVisible(find.textContaining('Eğlence · '));
+    await dur(1);
+    await t.tap(find.textContaining('Eğlence · '));
     await dur(2);
     await t.tap(find.text('Ce-ee Oyunu'));
     await dur(14);
