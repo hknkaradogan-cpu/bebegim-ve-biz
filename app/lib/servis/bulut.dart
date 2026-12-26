@@ -251,7 +251,12 @@ class Bulut extends Notifier<BulutDurum> {
     // Üye listesi açıkça yazılır; güvenlik kuralı yalnızca kişinin kendisini çıkarmasına izin verir.
     final uyeler = List<String>.from((await _aile.get()).data()?['members'] ?? const []);
     if (uyeler.length > 1) {
-      await _aile.update({'members': [for (final x in uyeler) if (x != u.uid) x]});
+      try {
+        await _aile.update({'members': [for (final x in uyeler) if (x != u.uid) x]});
+      } on FirebaseException catch (e) {
+        // Bağlantı tazelenirken istek iki kez gidebilir; ilki başarılıysa ikincisi reddedilir.
+        if (e.code != 'permission-denied' || await _halaUye()) rethrow;
+      }
     } else {
       await _aileyiSil();
     }
@@ -261,6 +266,14 @@ class Bulut extends Notifier<BulutDurum> {
     await _depo.ayar.remove('sonEsitleme');
     if (kayitlar.isNotEmpty) await _vt.hepsiniKirlet();
     state = state.kopya(aileId: '', uye: 0);
+  }
+
+  Future<bool> _halaUye() async {
+    try {
+      return (await _aile.get()).exists;
+    } on FirebaseException catch (e) {
+      return e.code != 'permission-denied';
+    }
   }
 
   Future<void> _aileyiSil() async {
@@ -282,6 +295,8 @@ class Bulut extends Notifier<BulutDurum> {
   Future<void> hesabiSil(String sifre) async {
     final u = _a.currentUser!;
     await u.reauthenticateWithCredential(EmailAuthProvider.credential(email: u.email!, password: sifre));
+    await u.getIdToken(true);
+    await Future<void>.delayed(const Duration(milliseconds: 600));
     if (state.aileId.isNotEmpty) await aileden();
     await u.delete();
   }
