@@ -31,12 +31,13 @@ jobs:
         run: |
           sudo apt-get install -y libsqlite3-dev > /dev/null
           flutter test --update-goldens --reporter expanded
-      - uses: actions/upload-artifact@v4
+      - name: Ekran görüntülerini ci-ekran dalına koy
         if: always()
-        with: { name: ekranlar, path: app/test/ekran, if-no-files-found: ignore }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: kilit, path: app/pubspec.lock, if-no-files-found: ignore }
+        run: |
+          mkdir -p /tmp/cikti && cp app/test/ekran/*.png app/pubspec.lock /tmp/cikti/ || true
+          cd /tmp/cikti && git init -q -b ci-ekran && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Ekran görüntüleri ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-ekran
 
   kurallar:
     runs-on: ubuntu-latest

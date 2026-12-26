@@ -13,6 +13,7 @@ import 'package:bebegim_ve_biz/veri/vt.dart';
 import 'package:bebegim_ve_biz/veri/yardim.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -31,6 +32,7 @@ Future<ProviderContainer> kap([List<Kayit> ilk = const []]) async {
 }
 
 void main() {
+  setUpAll(() => initializeDateFormatting('tr'));
   group('yaş ve tarih', () {
     test('gün, ay ve yıl', () {
       final d = DateTime(2026, 1, 31);

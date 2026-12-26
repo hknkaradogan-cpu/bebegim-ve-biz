@@ -87,10 +87,10 @@ class FilmSekmesi extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(18, 0, 18, 40),
         sliver: SliverReorderableList(
           itemCount: sec.length,
-          onReorder: (a, b) {
+          onReorderItem: (a, b) {
             final l = [for (final s in sec) s.id];
             final x = l.removeAt(a);
-            l.insert(b > a ? b - 1 : b, x);
+            l.insert(b, x);
             yaz({'secim': l});
           },
           itemBuilder: (_, i) => ReorderableDelayedDragStartListener(

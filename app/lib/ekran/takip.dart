@@ -61,7 +61,7 @@ class _TakipEkraniState extends ConsumerState<TakipEkrani> {
             })),
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
-          child: GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.18, children: [
+          child: Izgara(sutun: 2, boy: 146, children: [
             kutu('Beslenme', 'biberon', '${o.beslenme} kez', gun == 1 ? (o.ml > 0 ? 'toplam ${o.ml} ml' : '') : ort(o.beslenme, ' kez'), const Color(0xFFFFE3EB), R.pembe, () => beslenmeSec(context, ref)),
             kutu(suren == null ? 'Uyku' : 'Uyku · uyuyor', 'uyku', sureMetni(o.uyku), ort(o.uyku.inMinutes / 60, ' sa'), const Color(0xFFE4E9FF), R.mavi, () => hizliKayit(context, ref, 'uyku')),
             kutu('Bez', 'bez', '${o.bez} kez', ort(o.bez, ' kez'), const Color(0xFFDFF5EA), R.mint, () => hizliKayit(context, ref, 'bez')),

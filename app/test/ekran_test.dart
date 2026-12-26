@@ -87,7 +87,10 @@ void main() {
     }))!;
     addTearDown(c.dispose);
     await t.pumpWidget(UncontrolledProviderScope(container: c, child: Uygulama(ilk: ilk)));
-    await t.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 6)).catchError((_) => 0);
+    for (var i = 0; i < 4; i++) {
+      await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 80)));
+      await t.pump(const Duration(milliseconds: 120));
+    }
     return c;
   }
 
@@ -114,6 +117,8 @@ void main() {
       }
       if (ad == 'ninniler') {
         for (final (s, d) in const [('Çocuk videoları', 'videolar'), ('Rehberler', 'rehberler'), ('Uzman videoları', 'uzman')]) {
+          await t.ensureVisible(find.text(s));
+          await t.pump(const Duration(milliseconds: 400));
           await t.tap(find.text(s));
           await cek(t, d);
         }
@@ -164,6 +169,7 @@ void main() {
     await t.pump(const Duration(milliseconds: 500));
     expect(d.liste('takip').length, once + 1);
     expect(find.text('Bez kaydedildi.'), findsOneWidget);
+    await t.pump(const Duration(milliseconds: 500));
     await t.tap(find.text('Ayrıntı ekle'));
     await t.pumpAndSettle();
     await cek(t, 'kayit_paneli');
@@ -203,14 +209,20 @@ void main() {
   });
 
   for (final (ad, boy) in const [('küçük telefon', Size(320, 568)), ('geniş telefon', Size(430, 932))]) {
-    testWidgets('beş sekme $ad ekranına sığar', (t) async {
-      for (final y in ['/', '/takip', '/videolar', '/aile', '/gelisim']) {
-        await ac(t, ornek(), ilk: y, boy: boy);
-        await t.drag(find.byType(Scrollable).first, const Offset(0, -500));
-        await t.pump(const Duration(milliseconds: 300));
-        expect(t.takeException(), isNull, reason: '$ad $y');
-        await t.pumpWidget(const SizedBox());
+    for (final y in ['/', '/takip', '/videolar', '/aile', '/gelisim']) {
+      for (final buyuk in [false, true]) {
+        testWidgets('$y $ad ekranına sığar${buyuk ? ' (büyük yazı)' : ''}', (t) async {
+          if (buyuk) {
+            t.platformDispatcher.textScaleFactorTestValue = 1.35;
+            addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+          }
+          await ac(t, ornek(), ilk: y, boy: boy);
+          await t.drag(find.byType(ListView).last, const Offset(0, -500), warnIfMissed: false);
+          await t.pump(const Duration(milliseconds: 300));
+          expect(t.takeException(), isNull);
+          if (buyuk && boy.width < 400) await cek(t, 'buyuk_${y.substring(1)}');
+        });
       }
-    });
+    }
   }
 }

@@ -78,7 +78,7 @@ class _GelisimEkraniState extends ConsumerState<GelisimEkrani> {
           if (l.isNotEmpty) Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => sayfa(context, const OlcumlerEkrani()), child: const Text('Bütün ölçümler'))),
         ],
         const Bolum('Sağlık'),
-        GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.16, children: [
+        Izgara(sutun: 2, boy: 142, children: [
           kare('Aşı takvimi', sirada == null ? (dogum == null ? 'Doğumdan sonra açılır' : 'Hepsi tamam') : 'Sıradaki: ${sirada.donem}', Icons.vaccines_rounded, R.maviAcik, R.mavi, const AsiEkrani()),
           kare('Randevular', rnd == null ? 'Randevu ekleyin' : '${kisaTarih(rnd.t)} ${saat(rnd.t)}', Icons.event_available_rounded, R.lavantaAcik, R.lavanta, const RandevuEkrani()),
           kare('Dönüm noktaları', '${d.liste('kilometre').where((x) => x.evet('var')).length} işaretli', Icons.emoji_events_rounded, R.turuncuAcik, R.turuncu, const KilometreEkrani()),

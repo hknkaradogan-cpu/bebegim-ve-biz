@@ -111,13 +111,9 @@ class AnaEkran extends ConsumerWidget {
         Expanded(child: _SonKart(suren != null ? 'Şu an uyuyor' : 'Son uyku', suren != null ? sureMetni(an.difference(suren.t)) : (uyku == null ? 'Henüz kayıt yok' : once(uyku.zaman('bitis') ?? uyku.t)), suren != null ? '${saat(suren.t)} itibarıyla' : (uyku?.zaman('bitis') == null ? '' : '${sureMetni(uyku!.zaman('bitis')!.difference(uyku.t))} uyudu'), const Color(0xFFEAEEFF), R.mavi)),
       ]),
       const SizedBox(height: 14),
-      GridView.count(
-        crossAxisCount: 3,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        mainAxisSpacing: 12,
-        crossAxisSpacing: 12,
-        childAspectRatio: 1.02,
+      Izgara(
+        sutun: 3,
+        boy: 108,
         children: [
           hizli('Beslenme', 'biberon', const Color(0xFFFFDDE7), R.pembe, () => beslenmeSec(context, ref), uzun: () => kayitPaneli(context, ref, tip: 'anne_sutu')),
           hizli(suren == null ? 'Uyudu' : 'Uyandı', 'uyku', const Color(0xFFDDE5FF), R.mavi, () => hizliKayit(context, ref, 'uyku'), uzun: () => kayitPaneli(context, ref, tip: 'uyku')),
@@ -175,7 +171,7 @@ class AnaEkran extends ConsumerWidget {
         ]),
       ),
       const SizedBox(height: 14),
-      GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.12, children: [
+      Izgara(sutun: 2, boy: 146, children: [
         kutu('Hastane çantası', Icons.luggage_rounded, R.lavantaAcik, R.lavanta, oran('canta'), const ListeEkrani('canta')),
         kutu('Bebek alışverişi', Icons.shopping_bag_rounded, R.turuncuAcik, R.turuncu, oran('alisveris'), const ListeEkrani('alisveris')),
         kutu('Randevular', Icons.event_available_rounded, R.maviAcik, R.mavi, rnd.isEmpty ? 'Randevu ekleyin' : '${kisaTarih(rnd.last.t)} ${saat(rnd.last.t)}', const RandevuEkrani()),
@@ -204,7 +200,7 @@ class _SonKart extends StatelessWidget {
         renk: z,
         ic: const EdgeInsets.fromLTRB(16, 13, 12, 13),
         child: SizedBox(
-          height: 70,
+          height: MediaQuery.textScalerOf(context).scale(70),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(ad, maxLines: 1, style: TextStyle(color: r, fontWeight: FontWeight.w700, fontSize: 13)),
             const Spacer(),

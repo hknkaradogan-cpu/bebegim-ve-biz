@@ -217,10 +217,10 @@ class _Serit extends StatelessWidget {
         if (izgara)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 18),
-            child: GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), padding: EdgeInsets.zero, itemCount: l.length, gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.24), itemBuilder: (_, i) => VideoKart(l[i])),
+            child: LayoutBuilder(builder: (c, k) => GridView.builder(shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), padding: EdgeInsets.zero, itemCount: l.length, gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: (k.maxWidth - 12) / 2 * 9 / 16 + 18 + MediaQuery.textScalerOf(c).scale(24)), itemBuilder: (_, i) => VideoKart(l[i]))),
           )
         else
-          SizedBox(height: 154, child: ListView.separated(clipBehavior: Clip.none, scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 18), itemCount: l.length, separatorBuilder: (_, _) => const SizedBox(width: 12), itemBuilder: (_, i) => SizedBox(width: 190, child: VideoKart(l[i])))),
+          SizedBox(height: 134 + MediaQuery.textScalerOf(context).scale(24), child: ListView.separated(clipBehavior: Clip.none, scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 18), itemCount: l.length, separatorBuilder: (_, _) => const SizedBox(width: 12), itemBuilder: (_, i) => SizedBox(width: 190, child: VideoKart(l[i])))),
       ]);
 }
 

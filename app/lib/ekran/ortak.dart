@@ -244,3 +244,19 @@ class Cipler extends StatelessWidget {
         ),
       );
 }
+
+/// Yazı boyutu büyütüldüğünde taşmayan, sabit yükseklikli ızgara.
+class Izgara extends StatelessWidget {
+  final int sutun;
+  final double boy;
+  final List<Widget> children;
+  const Izgara({super.key, required this.sutun, required this.boy, required this.children});
+  @override
+  Widget build(BuildContext context) => GridView(
+        shrinkWrap: true,
+        padding: EdgeInsets.zero,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: sutun, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: boy * .55 + MediaQuery.textScalerOf(context).scale(boy * .45)),
+        children: children,
+      );
+}
