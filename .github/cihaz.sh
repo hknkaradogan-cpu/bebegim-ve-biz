@@ -4,6 +4,7 @@ cek() { adb exec-out screencap -p > $D/$1.png; }
 # 1) Yayın sürümü açılıyor mu, çöküyor mu?
 adb install -r /tmp/yayin.apk
 adb logcat -c
+adb shell settings put global hide_error_dialogs 1
 adb shell am start -W -n com.bebegimvebiz.app/.MainActivity
 sleep 14; cek yayin_acilis
 adb shell pidof com.bebegimvebiz.app || { adb logcat -d | tail -300 > $D/logcat.txt; exit 1; }

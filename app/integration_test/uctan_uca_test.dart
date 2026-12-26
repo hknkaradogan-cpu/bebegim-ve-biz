@@ -261,7 +261,8 @@ void main() {
     await dur(2);
     await t.tap(find.text('Çocuk videoları'));
     await dur(2);
-    await t.ensureVisible(find.textContaining('Eğlence · '));
+    expect(find.textContaining('Uzun videolar · '), findsOneWidget);
+    await t.drag(find.textContaining('Uzun videolar · '), const Offset(-220, 0), warnIfMissed: false);
     await dur(1);
     await t.tap(find.textContaining('Eğlence · '));
     await dur(2);
