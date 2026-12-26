@@ -55,7 +55,10 @@ class _TakipEkraniState extends ConsumerState<TakipEkrani> {
       appBar: AppBar(title: const Text('Günlük Takip'), actions: [IconButton(tooltip: 'Sesli kayıt', onPressed: () => sesliKayit(context, ref), icon: const Icon(Icons.mic_none_rounded, size: 27))]),
       floatingActionButton: FloatingActionButton.extended(heroTag: 'takip', backgroundColor: R.pembe, foregroundColor: Colors.white, onPressed: () => kayitPaneli(context, ref), icon: const Icon(Icons.add_rounded), label: const Text('Yeni kayıt', style: TextStyle(fontFamily: 'Baloo', fontSize: 16, fontWeight: FontWeight.w600))),
       body: ListView(padding: const EdgeInsets.only(bottom: 96), children: [
-        Cipler(const ['Bugün', 'Son 7 gün', 'Son 30 gün'], _d, (i) => setState(() => (_d, _sinir) = (i, 60))),
+        Cipler(const ['Bugün', 'Son 7 gün', 'Son 30 gün'], _d, (i) => setState(() {
+              _d = i;
+              _sinir = 60;
+            })),
         Padding(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 0),
           child: GridView.count(crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(), mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.18, children: [

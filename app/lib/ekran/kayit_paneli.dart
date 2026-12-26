@@ -215,7 +215,11 @@ class _DinleState extends State<_Dinle> {
     try {
       final v = await _s.initialize(
         onError: (_) {
-          if (mounted) setState(() => (_dinliyor, _hata) = (false, _m.isEmpty ? 'Sizi duyamadım. Yeniden deneyin.' : null));
+          if (!mounted) return;
+          setState(() {
+            _dinliyor = false;
+            _hata = _m.isEmpty ? 'Sizi duyamadım. Yeniden deneyin.' : null;
+          });
         },
         onStatus: (d) {
           if (mounted) setState(() => _dinliyor = d == 'listening');

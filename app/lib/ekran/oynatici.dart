@@ -36,7 +36,10 @@ class _OynaticiState extends ConsumerState<Oynatici> {
   }
 
   Future<void> _ac() async {
-    setState(() => (_ind, _hata) = (0, null));
+    setState(() {
+      _ind = 0;
+      _hata = null;
+    });
     try {
       if (ref.read(sesProvider).oge != null) await ref.read(sesProvider.notifier).kapat();
       final f = await ref.read(medyaProvider).indir(v.id, 'mp4', v.url, (x) {
@@ -52,12 +55,19 @@ class _OynaticiState extends ConsumerState<Oynatici> {
       final y = _iz.yer(v.id);
       if (y > 3 && y < c.value.duration.inSeconds - 4) await c.seekTo(Duration(seconds: y));
       c.addListener(_dinle);
-      setState(() => (_c, _ind) = (c, null));
+      setState(() {
+        _c = c;
+        _ind = null;
+      });
       _iz.izlendi(v.id);
       await c.play();
       _gizleSonra();
     } catch (_) {
-      if (mounted) setState(() => (_hata, _ind) = ('Video açılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.', null));
+      if (!mounted) return;
+      setState(() {
+        _hata = 'Video açılamadı. İnternet bağlantınızı kontrol edip yeniden deneyin.';
+        _ind = null;
+      });
     }
   }
 
