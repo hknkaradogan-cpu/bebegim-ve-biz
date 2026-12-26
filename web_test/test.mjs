@@ -77,15 +77,17 @@ async function dene(ad, motor, aygit) {
     await bas(/katıl/i);
     await p.waitForTimeout(3000);
     await cek('kim');
+    const kimler = (await p.locator('flt-semantics').evaluateAll((l) => l.map((e) => (e.getAttribute('aria-label') || '') + e.textContent))).join(' ');
     await bas(/Anne olarak katıl/);
     await p.waitForTimeout(2500);
     await cek('ana');
     await metin('Deniz').waitFor({ timeout: 20000 });
+    assert(kimler.includes('Hakan'), 'eşin profili listede olmalı');
     // kayıt ekle, buluta gitsin
     await bekle(async () => (await oku(`families/${aile}/items`)).some((d) => d.fields.tur.stringValue === 'uye' && d.fields.veri.mapValue.fields.rol.stringValue === 'anne'), 'anne üye oldu');
     await bekle(async () => (await oku(`families/${aile}/items`)).some((d) => d.fields.tur.stringValue === 'push_anahtar'), 'bildirim anahtarı üretildi');
     if (ad === 'chrome') {
-      await bas(/Bildirimleri aç/);
+      await bas(/^Bildirimleri aç$/);
       await bekle(async () => (await oku(`families/${aile}/items`)).some((d) => d.fields.tur.stringValue === 'push_sub' && d.fields.veri.mapValue.fields.sub.stringValue.includes('ornek.invalid')), 'bildirim aboneliği aileye yazıldı');
       await cek('bildirim_acik');
     }
@@ -119,6 +121,8 @@ async function dene(ad, motor, aygit) {
     await bas(/^Kapat/);
     await bas(/Çocuk videoları/);
     await cek('videolar');
+    await bas(/^Öğrenme/);
+    await cek('ogrenme');
     await bas(VIDEO);
     await bekle(async () => (await calan()).some((e) => e.t === 'VIDEO' && e.sn > 1), 'video oynar').catch(async (e) => { console.log(`[${ad}] video:`, JSON.stringify(await calan())); await cek('video'); throw e; });
     await cek('video');

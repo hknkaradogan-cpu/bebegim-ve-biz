@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -37,6 +38,14 @@ Future<ProviderContainer> kap([List<Kayit> ilk = const []]) async {
 
 void main() {
   setUpAll(() => initializeDateFormatting('tr'));
+  test('aynı anda gelen iki indirme birbirini beklemeden bitmez', () async {
+    final c = await kap();
+    final d = c.read(depoProvider.notifier);
+    const u = Kayit(id: 'es', tur: 'uye', veri: {'rol': 'baba'}, guncel: 5, kirli: false, yapan: 'es');
+    unawaited(d.uzaktanUygula(const [u]));
+    await d.uzaktanUygula(const [u]);
+    expect(d.bul('uye', 'es'), isNotNull);
+  });
   group('iPhone bildirimi', () {
     test('şifreleme RFC 8291 örneğiyle aynı sonucu verir', () {
       final c = itmeSifrele(utf8.encode('When I grow up, I want to be a watermelon'), 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', 'BTBZMqHH6r4Tts7J_aSIgg',

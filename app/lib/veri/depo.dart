@@ -119,7 +119,16 @@ class Depo extends Notifier<int> {
   Future<void> geriAl(Kayit k) => kaydet(k.tur, k.veri, id: k.id);
 
   /// Buluttan gelen kayıtları çakışma kuralına göre uygular; uygulananları döndürür.
-  Future<List<Kayit>> uzaktanUygula(List<Kayit> uzak) async {
+  /// Çağrılar sıraya girer: ilk indirme ile canlı dinleme aynı kayıtları birlikte getirebilir.
+  Future<List<Kayit>> uzaktanUygula(List<Kayit> uzak) {
+    final s = _sira.then((_) => _uygula(uzak));
+    _sira = s.then((_) {}, onError: (_) {});
+    return s;
+  }
+
+  Future<void> _sira = Future.value();
+
+  Future<List<Kayit>> _uygula(List<Kayit> uzak) async {
     final yaz = <Kayit>[];
     for (final u in uzak) {
       final yerel = await _vt.bul(u.id);
