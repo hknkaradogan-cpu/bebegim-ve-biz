@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +7,7 @@ import 'package:just_audio_background/just_audio_background.dart';
 
 import '../veri/sabitler.dart';
 import 'icerik.dart';
+import 'io.dart';
 
 class SesDurum {
   final SesOge? oge;
@@ -93,16 +93,17 @@ class SesCalar extends Notifier<SesDurum> {
       final AudioSource kaynak;
       if (o.yol.isNotEmpty) {
         if (!await File(o.yol).exists()) throw const FileSystemException('Kayıt yok');
-        kaynak = AudioSource.file(o.yol, tag: tag);
+        kaynak = await dosyaSesi(File(o.yol), tag);
       } else if (o.gomulu) {
-        kaynak = AudioSource.asset('assets/ses/${o.id}.m4a', tag: tag);
+        kaynak = await paketSesi('assets/ses/${o.id}.m4a', tag);
       } else {
         final f = await ref.read(medyaProvider).indir(o.id, 'm4a', '$icerikAdresi/ses/${o.id}.m4a', (x) {
           if (n == _istek) state = SesDurum(oge: o, kalan: state.kalan, indirme: x, sira: _sira);
         });
         if (n != _istek) return;
-        kaynak = AudioSource.file(f.path, tag: tag);
+        kaynak = await dosyaSesi(f, tag);
       }
+      calanYaz(o.ad);
       await _calar.setAudioSource(kaynak);
       await _calar.setLoopMode(_liste.length > 1 ? LoopMode.off : LoopMode.one);
       await _calar.setVolume(1);

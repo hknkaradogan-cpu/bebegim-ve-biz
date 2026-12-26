@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image/image.dart' as im;
@@ -8,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../veri/depo.dart';
 import 'bulut.dart';
+import 'io.dart';
 
 /// main() içinde uygulamanın özel belge klasörüyle değiştirilir.
 final klasorProvider = Provider<Directory>((_) => throw UnimplementedError());

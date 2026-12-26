@@ -5,3 +5,4 @@ imza*
 *.log
 __pycache__/
 firebase/package-lock.json
+web_test/node_modules/

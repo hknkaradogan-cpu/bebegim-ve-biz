@@ -1,6 +1,6 @@
-import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 
 import '../servis/foto.dart';
+import '../servis/io.dart';
 import '../tema.dart';
 import '../veri/depo.dart';
 import '../veri/kayit.dart';
@@ -127,7 +128,7 @@ class _AnilarEkraniState extends ConsumerState<AnilarEkrani> {
     final l = d.liste('ani');
     return Scaffold(
       appBar: AppBar(title: const Text('Anılar')),
-      floatingActionButton: _s == 4
+      floatingActionButton: _s == 4 || (_s == 1 && kIsWeb)
           ? null
           : FloatingActionButton.extended(
               backgroundColor: R.pembe,
@@ -138,7 +139,7 @@ class _AnilarEkraniState extends ConsumerState<AnilarEkrani> {
             ),
       body: Column(children: [
         Cipler(const ['Fotoğraflar', 'Videolar', 'İlkler', 'Notlar', 'Birinci yaş filmi'], _s, (i) => setState(() => _s = i)),
-        Expanded(child: switch (_s) { 0 => _izgara(l.where((a) => a.metin('foto').isNotEmpty).toList(), 'kedi', 'Albüm boş', 'İlk fotoğrafınızı ekleyin. Fotoğraflar telefonun galerisinde görünmez.'), 1 => _izgara(l.where((a) => a.metin('video').isNotEmpty).toList(), 'panda', 'Video yok', 'Galerinizden kısa bir video ekleyin.'), 2 => _ilkler(l), 3 => _notlar(l.where((a) => a.metin('metin').isNotEmpty || (a.metin('foto').isEmpty && a.metin('video').isEmpty)).toList(), d), _ => const FilmSekmesi() }),
+        Expanded(child: switch (_s) { 0 => _izgara(l.where((a) => a.metin('foto').isNotEmpty).toList(), 'kedi', 'Albüm boş', 'İlk fotoğrafınızı ekleyin. Fotoğraflar telefonun galerisinde görünmez.'), 1 => _izgara(l.where((a) => a.metin('video').isNotEmpty).toList(), 'panda', 'Video yok', kIsWeb ? 'Video anılar şimdilik yalnızca Android uygulamasından eklenir ve o telefonda kalır.' : 'Galerinizden kısa bir video ekleyin.'), 2 => _ilkler(l), 3 => _notlar(l.where((a) => a.metin('metin').isNotEmpty || (a.metin('foto').isEmpty && a.metin('video').isEmpty)).toList(), d), _ => const FilmSekmesi() }),
       ]),
     );
   }
@@ -224,7 +225,7 @@ class AniDetay extends ConsumerWidget {
             icon: const Icon(Icons.ios_share_rounded),
             onPressed: () async {
               final File? x = f.isNotEmpty ? await s.getir(f) : s.video(v);
-              if (x != null && await x.exists()) await SharePlus.instance.share(ShareParams(files: [XFile(x.path)]));
+              if (x != null && await x.exists()) await SharePlus.instance.share(ShareParams(files: [await paylasilacak(x)]));
             },
           ),
         IconButton(tooltip: 'Düzenle', icon: const Icon(Icons.edit_outlined), onPressed: () => sayfa(context, AniFormu(k: a))),
@@ -272,7 +273,7 @@ class _VideoAniState extends ConsumerState<VideoAni> {
         if (mounted) setState(() => _yok = true);
         return;
       }
-      final c = VideoPlayerController.file(f);
+      final c = dosyaVideosu(f);
       try {
         await c.initialize();
         await c.setLooping(true);

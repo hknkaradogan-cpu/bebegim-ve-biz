@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -111,7 +112,7 @@ class _VideolarEkraniState extends ConsumerState<VideolarEkrani> {
           child: const Row(children: [
             Icon(Icons.bedtime_rounded, color: Color(0xFFFFE08A), size: 34),
             SizedBox(width: 14),
-            Expanded(child: Text('Ekranı kapatsanız da çalmaya devam eder. Uyku zamanlayıcısını kurmak için dokunun.', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+            Expanded(child: Text(kIsWeb ? 'Ekran kilitlenince ses durabilir. Uyku zamanlayıcısını kurmak için dokunun.' : 'Ekranı kapatsanız da çalmaya devam eder. Uyku zamanlayıcısını kurmak için dokunun.', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
           ]),
         ),
           const SizedBox(height: 12),
@@ -120,7 +121,7 @@ class _VideolarEkraniState extends ConsumerState<VideolarEkrani> {
             const SizedBox(width: 12),
             Expanded(child: OutlinedButton.icon(style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48), padding: const EdgeInsets.symmetric(horizontal: 10)), onPressed: () => c.sirayla(l, karisik: true), icon: const Icon(Icons.shuffle_rounded), label: const FittedBox(child: Text('Karışık çal')))),
           ]),
-          if (_ses == 'ninni') const KendiNinniBolumu(),
+          if (_ses == 'ninni' && !kIsWeb) const KendiNinniBolumu(),
           Bolum(sesKat[_ses]!),
           for (final x in l) SesSatir(x),
         const Padding(padding: EdgeInsets.only(top: 14), child: Text('Telefonu bebeğin yatağından uzağa koyun ve sesi kısık tutun.', textAlign: TextAlign.center, style: TextStyle(color: R.soluk, fontSize: 13.5))),

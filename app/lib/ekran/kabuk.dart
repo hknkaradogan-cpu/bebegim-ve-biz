@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -60,7 +61,7 @@ class MiniCalar extends ConsumerWidget {
             child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(o.ad, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
               Text(
-                s.hata ?? (s.indirme != null ? 'İndiriliyor %${(s.indirme! * 100).round()}' : [if (s.sira != null) '${s.sira!.$1}/${s.sira!.$2}', if (s.kalan != null) '${sureMetni(s.kalan! + const Duration(seconds: 59))} sonra kapanacak' else if (s.sira != null) 'sırayla çalıyor' else 'Ekran kapalıyken de çalar'].join(' · ')),
+                s.hata ?? (s.indirme != null ? 'İndiriliyor %${(s.indirme! * 100).round()}' : [if (s.sira != null) '${s.sira!.$1}/${s.sira!.$2}', if (s.kalan != null) '${sureMetni(s.kalan! + const Duration(seconds: 59))} sonra kapanacak' else if (s.sira != null) 'sırayla çalıyor' else kIsWeb ? 'Ninni' : 'Ekran kapalıyken de çalar'].join(' · ')),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: Colors.white70, fontSize: 12.5),

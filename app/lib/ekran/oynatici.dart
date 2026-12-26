@@ -7,6 +7,7 @@ import 'package:video_player/video_player.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../servis/icerik.dart';
+import '../servis/io.dart';
 import '../servis/ses_calar.dart';
 import '../tema.dart';
 import '../veri/depo.dart';
@@ -58,7 +59,7 @@ class _OynaticiState extends ConsumerState<Oynatici> {
         if (mounted) setState(() => _ind = x);
       });
       if (!mounted) return;
-      final c = VideoPlayerController.file(f);
+      final c = dosyaVideosu(f);
       await c.initialize();
       if (!mounted) {
         await c.dispose();
@@ -77,7 +78,8 @@ class _OynaticiState extends ConsumerState<Oynatici> {
         _ind = null;
       });
       _iz.izlendi(v.id);
-      await c.play();
+      // Tarayıcı kendiliğinden başlatmaya izin vermezse oynat düğmesi görünür kalır.
+      await c.play().catchError((_) {});
       // Uzun videoda ekran kendiliğinden kararmasın.
       WakelockPlus.enable().ignore();
       _gizleSonra();

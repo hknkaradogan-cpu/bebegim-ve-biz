@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +10,7 @@ import 'package:path/path.dart' as p;
 import '../veri/depo.dart';
 import '../veri/sabitler.dart';
 import 'foto.dart';
+import 'io.dart';
 
 class Surum {
   final String no, notlar, url, sha;

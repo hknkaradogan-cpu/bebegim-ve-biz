@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../servis/foto.dart';
+import '../servis/io.dart';
 import '../tema.dart';
 import '../veri/kayit.dart';
 import '../veri/yardim.dart';
@@ -108,7 +107,7 @@ class _FotoGorselState extends ConsumerState<FotoGorsel> {
   Widget build(BuildContext context) => FutureBuilder<File?>(
         future: _g,
         builder: (c, s) {
-          if (s.data != null) return Image.file(s.data!, fit: widget.fit, cacheWidth: widget.onbellek, gaplessPlayback: true, errorBuilder: (_, _, _) => const _FotoYok());
+          if (s.data != null) return dosyaResmi(s.data!, fit: widget.fit, genislik: widget.onbellek, hata: () => const _FotoYok());
           if (s.connectionState != ConnectionState.done) return const ColoredBox(color: Color(0xFFF7EEF3), child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4))));
           return const _FotoYok();
         },

@@ -17,6 +17,9 @@ class Depo extends Notifier<int> {
   final Map<String, Map<String, Kayit>> _b = {};
   void Function()? degisti;
 
+  /// Bu oturumda burada oluşturulan kayıtlar (düzenlenenler değil).
+  final Set<String> yeniler = {};
+
   /// Aile değiştirilirken kurulum ekranına dönülmesini engeller.
   bool geciste = false;
 
@@ -83,6 +86,7 @@ class Depo extends Notifier<int> {
   Future<Kayit> kaydet(String tur, Map<String, dynamic> veri, {String? id}) async {
     final eski = id == null ? null : bul(tur, id);
     var an = DateTime.now().millisecondsSinceEpoch;
+    final yeni = eski == null;
     if (eski != null && an <= eski.guncel) an = eski.guncel + 1;
     final k = Kayit(
       id: id ?? const Uuid().v4(),
@@ -91,6 +95,7 @@ class Depo extends Notifier<int> {
       guncel: an,
       yapan: eski?.yapan ?? benId,
     );
+    if (yeni) yeniler.add(k.id);
     _koy(k);
     state++;
     await _vt.yaz([k]);

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,6 +19,7 @@ import 'kayit_paneli.dart';
 import 'listeler.dart';
 import 'ortak.dart';
 import 'plan.dart';
+import 'web_bildirim.dart';
 
 class AnaEkran extends ConsumerWidget {
   const AnaEkran({super.key});
@@ -60,6 +62,7 @@ class AnaEkran extends ConsumerWidget {
           ]),
           const SizedBox(height: 18),
           if (d.dogdu) ..._dogumSonrasi(context, ref, d) else ..._dogumOncesi(context, ref, d),
+          if (kIsWeb) const WebBildirimKarti(),
           const Bolum('Yaklaşanlar'),
           if (hat.isEmpty)
             Kart(onTap: () => sayfa(context, const HatirlatmaEkrani()), child: const Row(children: [IkonKutu(Icons.add_alert_rounded, R.turuncuAcik, R.turuncu), SizedBox(width: 14), Expanded(child: Text('Hatırlatma ya da randevu ekleyin.'))]))

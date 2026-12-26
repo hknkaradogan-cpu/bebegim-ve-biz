@@ -12,6 +12,7 @@ import '../veri/vt.dart';
 import 'bildirim.dart';
 import 'foto.dart';
 import 'icerik.dart';
+import 'itme.dart';
 
 class BulutDurum {
   final bool hazir, girisli, dogrulandi, yonetici, esitleniyor;
@@ -181,11 +182,13 @@ class Bulut extends Notifier<BulutDurum> {
 
   /// Çıkışta veriler telefonda kalır, eşitleme durur.
   Future<void> cikis() async {
+    await ref.read(itmeProvider).webKapat();
     await _hemenGonder();
     await _durdur();
     await _depo.ayar.remove('aileId');
     await _depo.ayar.remove('sonEsitleme');
     await _vt.hepsiniKirlet();
+    unawaited(ref.read(itmeProvider).planla());
     await _a.signOut();
   }
 
@@ -293,6 +296,7 @@ class Bulut extends Notifier<BulutDurum> {
     await _f.collection('users').doc(u.uid).delete();
     await _depo.ayar.remove('aileId');
     await _depo.ayar.remove('sonEsitleme');
+    unawaited(ref.read(itmeProvider).planla());
     if (kayitlar.isNotEmpty) await _vt.hepsiniKirlet();
     state = state.kopya(aileId: '', uye: 0);
   }
@@ -376,6 +380,7 @@ class Bulut extends Notifier<BulutDurum> {
     }
     if (yeni.isNotEmpty) ref.read(bildirimProvider).planla();
     state = state.kopya(son: DateTime.now(), hataSil: true);
+    if (kIsWeb) unawaited(ref.read(itmeProvider).webHazirla());
   }
 
   String acikEkran = '';
@@ -446,6 +451,7 @@ class Bulut extends Notifier<BulutDurum> {
         }
         await b.commit().timeout(const Duration(seconds: 30));
         await _vt.temizle(l);
+        unawaited(ref.read(itmeProvider).kayitlardan(l));
         if (l.length < 400) break;
       }
       final foto = await _vt.fotoIslemler();

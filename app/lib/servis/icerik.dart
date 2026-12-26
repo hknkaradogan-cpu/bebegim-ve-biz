@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +10,7 @@ import '../veri/depo.dart';
 import '../veri/sabitler.dart';
 import 'bulut.dart';
 import 'foto.dart';
+import 'io.dart';
 
 class SesOge {
   final String id, ad, kat, acik, kaynak, soz;
