@@ -11,6 +11,7 @@ import 'package:pointycastle/export.dart';
 
 import '../veri/depo.dart';
 import '../veri/kayit.dart';
+import '../veri/sabitler.dart';
 import 'bildirim.dart';
 import 'io.dart';
 
@@ -69,11 +70,10 @@ Uint8List itmeSifrele(List<int> veri, String p256dh, String auth, {Uint8List? tu
   return Uint8List.fromList([...s, 0, 0, 16, 0, as.length, ...as, ...c]);
 }
 
-const itmeSahibi = 'https://hknkaradogan-cpu.github.io/bebegim-ve-biz/';
 
 /// RFC 8292 kimlik belgesi (ES256).
 String kimlikBelgesi(Uri adres, String gizli, DateTime an) {
-  final govde = '${b64(utf8.encode('{"typ":"JWT","alg":"ES256"}'))}.${b64(utf8.encode(jsonEncode({'aud': adres.origin, 'exp': an.millisecondsSinceEpoch ~/ 1000 + 12 * 3600, 'sub': itmeSahibi})))}';
+  final govde = '${b64(utf8.encode('{"typ":"JWT","alg":"ES256"}'))}.${b64(utf8.encode(jsonEncode({'aud': adres.origin, 'exp': an.millisecondsSinceEpoch ~/ 1000 + 12 * 3600, 'sub': webAdresi})))}';
   final i = ECDSASigner(SHA256Digest(), HMac(SHA256Digest(), 64))..init(true, PrivateKeyParameter<ECPrivateKey>(ECPrivateKey(_sayi(b64Oku(gizli)), _egri)));
   final r = i.generateSignature(utf8.encode(govde)) as ECSignature;
   return '$govde.${b64([..._bayt(r.r), ..._bayt(r.s)])}';
@@ -210,7 +210,7 @@ class Itme {
         final s = await compute(_plani, (x.p256dh, x.auth, [for (final h in hl) (h.t.millisecondsSinceEpoch, _icerik(h.baslik, h.govde, h.anahtar.startsWith('plan') ? 'plan' : 'hatirlatma', h.anahtar), h.anahtar)]));
         l.addAll([for (final m in s) {...m, 'u': x.adres.toString(), 'a': x.adres.origin}]);
       }
-      await _kanal.invokeMethod('planla', jsonEncode({'d': a?.metin('d') ?? '', 'k': a?.metin('k') ?? '', 's': itmeSahibi, 'l': l}));
+      await _kanal.invokeMethod('planla', jsonEncode({'d': a?.metin('d') ?? '', 'k': a?.metin('k') ?? '', 's': webAdresi, 'l': l}));
       _sonImza = imza;
       await _d.ayar.setBool('itmePlani', l.isNotEmpty);
     } catch (e) {

@@ -15,6 +15,7 @@ const oku = async (y) => (await (await fetch(`${FS}/${y}?pageSize=300`, { header
 const an = Date.now(), gun = 864e5;
 const kayit = (tur, veri, yapan = 'baba1', o = 60000) => ({ tur, veri, guncel: an - o, silindi: false, yapan, g: new Date(an - o) });
 
+const NINNI = /^Minik Yıldız/, VIDEO = /Çiftlik Hayvanları/;
 const hatalar = [];
 function izle(p, ad) {
   p.on('console', (m) => { if (m.type() === 'error' || process.env.AYRINTI) console.log(`[${ad}] ${m.type()} ${m.text().slice(0, 300)}`); });
@@ -33,6 +34,20 @@ async function dene(ad, motor, aygit) {
   const b = await t.newContext({ ...aygit, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
   const p = await b.newPage();
   izle(p, ad);
+  await p.addInitScript(() => {
+    const c = Document.prototype.createElement; window.ogeler = [];
+    Document.prototype.createElement = function (...a) { const e = c.apply(this, a); if (/^(audio|video)$/i.test(a[0])) window.ogeler.push(e); return e; };
+    addEventListener('DOMContentLoaded', () => { const s = c.call(document, 'style'); s.textContent = '.firebase-emulator-warning{display:none!important}'; document.head.append(s); });
+  });
+  if (ad === 'chrome') await p.addInitScript(() => {
+    // Gerçek bildirim hizmeti test ortamında yok; izin ve abonelik taklit edilir.
+    let izin = 'default', son = null;
+    Object.defineProperty(Notification, 'permission', { get: () => izin });
+    Notification.requestPermission = async () => (izin = 'granted');
+    PushManager.prototype.getSubscription = async () => son;
+    PushManager.prototype.subscribe = async (o) => (son = { options: o, unsubscribe: async () => true, toJSON: () => ({ endpoint: 'https://ornek.invalid/x', keys: { p256dh: 'AA', auth: 'BB' } }) });
+  });
+  const calan = () => p.evaluate(() => window.ogeler.filter((e) => e.src || e.currentSrc).map((e) => ({ t: e.tagName, sn: +e.currentTime.toFixed(1), dur: e.paused, sure: +(e.duration || 0).toFixed(1), hata: e.error?.message, src: e.src.slice(0, 5) })));
   let n = 0;
   const cek = (x) => p.screenshot({ path: `${cikti}/${ad}_${String(++n).padStart(2, '0')}_${x}.png` });
   const dugme = (x) => p.getByRole('button', { name: x }).first();
@@ -58,7 +73,7 @@ async function dene(ad, motor, aygit) {
     await bas(/^Hesap aç/);
     await p.waitForTimeout(3000);
     await cek('davet');
-    { const i = p.locator('input').first(); await i.waitFor(); await i.click({ force: true }); await p.keyboard.type(kod, { delay: 15 }); }
+    { const i = p.locator('input').first(); await i.waitFor(); await i.click({ force: true }); await p.waitForTimeout(500); await p.keyboard.type(kod, { delay: 15 }); }
     await bas(/katıl/i);
     await p.waitForTimeout(3000);
     await cek('kim');
@@ -69,6 +84,11 @@ async function dene(ad, motor, aygit) {
     // kayıt ekle, buluta gitsin
     await bekle(async () => (await oku(`families/${aile}/items`)).some((d) => d.fields.tur.stringValue === 'uye' && d.fields.veri.mapValue.fields.rol.stringValue === 'anne'), 'anne üye oldu');
     await bekle(async () => (await oku(`families/${aile}/items`)).some((d) => d.fields.tur.stringValue === 'push_anahtar'), 'bildirim anahtarı üretildi');
+    if (ad === 'chrome') {
+      await bas(/Bildirimleri aç/);
+      await bekle(async () => (await oku(`families/${aile}/items`)).some((d) => d.fields.tur.stringValue === 'push_sub' && d.fields.veri.mapValue.fields.sub.stringValue.includes('ornek.invalid')), 'bildirim aboneliği aileye yazıldı');
+      await cek('bildirim_acik');
+    }
     await p.goto(URL_ + '#/takip');
     await p.waitForTimeout(1500);
     await cek('takip');
@@ -84,9 +104,41 @@ async function dene(ad, motor, aygit) {
     await p.waitForTimeout(2500);
     await cek('ninniler');
     console.log(`[${ad}] ağaç:`, (await p.locator('flt-semantics').evaluateAll((l) => l.map((e) => e.getAttribute('aria-label') || (e.children.length ? '' : e.textContent)).filter(Boolean))).join(' | ').slice(0, 1500));
+    await bas(NINNI);
+    await p.waitForTimeout(5000);
+    console.log(`[${ad}] ses:`, JSON.stringify(await calan()));
+    await cek('ninni_calar');
+    assert((await calan()).some((e) => e.t === 'AUDIO' && e.sn > 1 && !e.dur), 'ninni çalmalı');
+    await bas(/^Kapat/);
+    await bas(/Çocuk videoları/);
+    await cek('videolar');
+    await bas(VIDEO);
+    await bekle(async () => (await calan()).some((e) => e.t === 'VIDEO' && e.sn > 1), 'video oynar').catch(async (e) => { console.log(`[${ad}] video:`, JSON.stringify(await calan())); await cek('video'); throw e; });
+    await cek('video');
     // internetsiz açılış
     await p.waitForTimeout(3000);
     console.log(`[${ad}] sw:`, await p.evaluate(async () => [!!navigator.serviceWorker?.controller, await caches.keys()]));
+    if (ad === 'chrome') {
+      const cdp = await b.newCDPSession(p);
+      const [kayitNo, koken] = await new Promise(async (r) => { cdp.on('ServiceWorker.workerRegistrationUpdated', (e) => e.registrations.length && r([e.registrations[0].registrationId, 'http://127.0.0.1:5000'])); await cdp.send('ServiceWorker.enable'); });
+      await b.grantPermissions(['notifications'], { origin: koken });
+      await cdp.send('ServiceWorker.deliverPushMessage', { origin: koken, registrationId: kayitNo, data: JSON.stringify({ b: 'Hakan', g: 'Yoldayım', h: 'mesaj', i: 'x' }) });
+      await p.waitForTimeout(1500);
+      const bil = await p.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body, n.data.h]));
+      console.log('[chrome] bildirim:', JSON.stringify(bil));
+      assert.deepEqual(bil, [['Hakan', 'Yoldayım', 'mesaj']]);
+      await b.setOffline(true);
+      await p.goto(URL_);
+      await p.reload();
+      await metin('Ana Sayfa').waitFor({ timeout: 60000 });
+      await metin('Deniz').waitFor({ timeout: 20000 });
+      await cek('internetsiz');
+      await p.goto(URL_ + '#/videolar');
+      await bas(NINNI);
+      await p.waitForTimeout(3000);
+      assert((await calan()).some((e) => e.t === 'AUDIO' && e.sn > 1), 'ninni internetsiz çalmalı');
+      await b.setOffline(false);
+    }
   } catch (e) {
     await cek('HATA');
     console.log(`[${ad}] ağaç:`, (await p.locator('flt-semantics').evaluateAll((l) => l.map((e) => `${e.getAttribute('role') || ''}:${e.getAttribute('aria-label') || (e.children.length ? '' : e.textContent)}`).filter((x) => x.length > 1))).join(' | ').slice(0, 3000));
