@@ -1,0 +1,26 @@
+name: iskelet
+on: { push: { branches: [iskelet-istek] } }
+permissions: { contents: write }
+jobs:
+  olustur:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, flutter-version: '3.44.x' }
+      - run: |
+          flutter --version
+          flutter create --org com.bebegimvebiz --project-name bebegim_ve_biz --platforms android,ios -t app app
+          cd app
+          flutter pub add flutter_riverpod go_router firebase_core firebase_auth cloud_firestore firebase_messaging sqflite path_provider path shared_preferences flutter_secure_storage image_picker speech_to_text video_player just_audio just_audio_background audio_session flutter_local_notifications timezone flutter_timezone fl_chart intl share_plus url_launcher package_info_plus http crypto uuid image
+          flutter pub add dev:sqflite_common_ffi
+          flutter pub add flutter_localizations --sdk=flutter
+          flutter pub deps --style=compact | head -60
+          mkdir -p ../kaynak
+          for p in just_audio just_audio_background flutter_local_notifications speech_to_text flutter_riverpod riverpod go_router fl_chart share_plus image_picker flutter_timezone video_player flutter_secure_storage; do
+            d=$(ls -d ~/.pub-cache/hosted/pub.dev/$p-[0-9]* | head -1); mkdir -p ../kaynak/$p; cp -r $d/lib $d/README.md $d/pubspec.yaml ../kaynak/$p/ || true
+            [ -f $d/android/build.gradle ] && cp $d/android/build.gradle ../kaynak/$p/android.gradle || true
+          done
+      - run: |
+          git config user.name github-actions; git config user.email actions@github.com
+          git checkout --orphan iskelet; git rm -rq --cached .; git add -f app kaynak; git commit -qm iskelet; git push -f origin iskelet
