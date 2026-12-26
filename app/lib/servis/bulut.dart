@@ -248,8 +248,10 @@ class Bulut extends Notifier<BulutDurum> {
   Future<void> aileden() async {
     final u = _a.currentUser!;
     final kayitlar = await _vt.hepsi();
-    if (state.uye > 1) {
-      await _aile.update({'members': FieldValue.arrayRemove([u.uid])});
+    // Üye listesi açıkça yazılır; güvenlik kuralı yalnızca kişinin kendisini çıkarmasına izin verir.
+    final uyeler = List<String>.from((await _aile.get()).data()?['members'] ?? const []);
+    if (uyeler.length > 1) {
+      await _aile.update({'members': [for (final x in uyeler) if (x != u.uid) x]});
     } else {
       await _aileyiSil();
     }
