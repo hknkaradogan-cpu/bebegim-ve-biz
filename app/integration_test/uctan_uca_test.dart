@@ -111,6 +111,35 @@ void main() {
     debugPrint('ADIM: canlı');
     await FirebaseFirestore.instance.collection('families').doc(aile).collection('items').doc('canli').set({'tur': 'mesaj', 'veri': {'metin': 'Merhaba', 't': DateTime.now().millisecondsSinceEpoch}, 'guncel': DateTime.now().millisecondsSinceEpoch, 'silindi': false, 'yapan': 'x', 'g': FieldValue.serverTimestamp()});
     await bekle(() => db.bul('mesaj', 'canli') != null, 'canlı mesaj');
+    final fd = FirebaseFirestore.instance.collection('families').doc(aile);
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    Future<void> yaz(String ad, Future<void> Function() f) async {
+      try {
+        await f();
+        debugPrint('ADIM DENE $ad: tamam');
+      } catch (e) {
+        debugPrint('ADIM DENE $ad: $e');
+      }
+      try {
+        debugPrint('ADIM BELGE $ad: ${(await fd.get()).data()} uid=$uid');
+      } catch (e) {
+        debugPrint('ADIM BELGE $ad: $e');
+      }
+    }
+
+    final anneUid = List<String>.from((await fd.get()).data()!['members'])..remove(uid);
+    await yaz('0 oku', () async {});
+    await yaz('1 yanlis alan', () => fd.update({'x': 1}));
+    await yaz('2 liste', () => fd.update({'members': anneUid}));
+    await yaz('3 katil', () => fd.update({'members': FieldValue.arrayUnion([uid]), 'inviteCode': kod}));
+    await yaz('4 remove', () => fd.update({'members': FieldValue.arrayRemove([uid])}));
+    await yaz('5 katil', () => fd.update({'members': FieldValue.arrayUnion([uid]), 'inviteCode': kod}));
+    await FirebaseAuth.instance.currentUser!.reauthenticateWithCredential(EmailAuthProvider.credential(email: 'baba@example.com', password: 'deneme123'));
+    debugPrint('ADIM reauth');
+    await yaz('6 liste', () => fd.update({'members': anneUid}));
+    await yaz('7 katil', () => fd.update({'members': FieldValue.arrayUnion([uid]), 'inviteCode': kod}));
+    await Future<void>.delayed(const Duration(seconds: 3));
+    await yaz('8 liste', () => fd.update({'members': anneUid}));
     debugPrint('ADIM: baba sil');
     await bb.hesabiSil('deneme123');
     b.dispose();
