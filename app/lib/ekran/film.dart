@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart';
 
 import '../servis/foto.dart';
 import '../servis/icerik.dart';
+import '../servis/io.dart';
 import '../servis/ses_calar.dart';
 import '../tema.dart';
 import '../veri/depo.dart';
@@ -167,7 +168,7 @@ class _FilmOynaticiState extends ConsumerState<FilmOynatici> {
     if (k.metin('video').isNotEmpty) {
       final f = ref.read(fotoProvider).video(k.metin('video'));
       if (await f.exists()) {
-        final c = VideoPlayerController.file(f, videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true));
+        final c = dosyaVideosu(f, karisik: true);
         try {
           await c.initialize();
           await c.setVolume(0);

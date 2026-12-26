@@ -14,7 +14,7 @@ Future<Directory> uygulamaKlasoru() => getApplicationSupportDirectory();
 Future<Vt> veritabani() => Vt.ac();
 
 Widget dosyaResmi(File f, {BoxFit fit = BoxFit.cover, int? genislik, required Widget Function() hata}) => Image.file(f, fit: fit, cacheWidth: genislik, gaplessPlayback: true, errorBuilder: (_, _, _) => hata());
-VideoPlayerController dosyaVideosu(File f) => VideoPlayerController.file(f);
+VideoPlayerController dosyaVideosu(File f, {bool karisik = false}) => VideoPlayerController.file(f, videoPlayerOptions: VideoPlayerOptions(mixWithOthers: karisik));
 Future<AudioSource> dosyaSesi(File f, Object tag) async => AudioSource.file(f.path, tag: tag);
 Future<AudioSource> paketSesi(String yol, Object tag) async => AudioSource.asset(yol, tag: tag);
 Future<XFile> paylasilacak(File f, {String? tur}) async => XFile(f.path, mimeType: tur);

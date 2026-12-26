@@ -155,7 +155,7 @@ class _ResimState extends State<_Resim> {
       );
 }
 
-VideoPlayerController dosyaVideosu(File f) => VideoPlayerController.networkUrl(Uri.parse(f.adres));
+VideoPlayerController dosyaVideosu(File f, {bool karisik = false}) => VideoPlayerController.networkUrl(Uri.parse(f.adres));
 Future<AudioSource> dosyaSesi(File f, Object tag) async {
   await f.readAsBytes();
   return AudioSource.uri(Uri.parse(f.adres), tag: tag);
