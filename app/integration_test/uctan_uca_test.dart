@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:bebegim_ve_biz/firebase_ayar.dart';
 import 'package:bebegim_ve_biz/servis/bildirim.dart';
@@ -66,7 +65,9 @@ void main() {
     final mama = await da.kaydet('takip', {'tip': 'mama', 't': DateTime.now().millisecondsSinceEpoch, 'miktar': 90});
     final foto = await a.read(fotoProvider).ekle(Uint8List.fromList(im.encodePng(im.Image(width: 300, height: 200)..clear(im.ColorRgb8(250, 120, 150)))));
     await da.kaydet('ani', {'foto': foto, 'ilk': 'genel', 't': DateTime.now().millisecondsSinceEpoch});
+    debugPrint('ADIM: anne kayıt');
     await ba.kayitOl('anne@example.com', 'deneme123');
+    debugPrint('ADIM: aile kur');
     await ba.aileKur();
     await bekle(() => a.read(bulutProvider).uye == 1, 'aile kuruldu');
     final v = a.read(vtProvider);
@@ -75,8 +76,10 @@ void main() {
     }
     expect(await v.kirliler(), isEmpty, reason: 'bütün kayıtlar gönderilmeli');
     expect(await v.fotoIslemler(), isEmpty, reason: 'fotoğraf gönderilmeli');
+    debugPrint('ADIM: davet');
     final kod = await ba.davetOlustur();
     final aile = a.read(bulutProvider).aileId;
+    debugPrint('ADIM: çıkış');
     await ba.cikis();
     a.dispose();
 
@@ -85,32 +88,40 @@ void main() {
     final db = b.read(depoProvider.notifier), bb = b.read(bulutProvider.notifier);
     bb.baslat();
     await db.kaydet('uye', {'rol': 'baba', 'ad': 'B'}, id: db.benId);
+    debugPrint('ADIM: baba kayıt');
     await bb.kayitOl('baba@example.com', 'deneme123');
     await expectLater(bb.katil('YANLIS22'), throwsA(isA<BulutHatasi>()));
+    debugPrint('ADIM: katıl');
     await bb.katil('${kod.substring(0, 4)} ${kod.substring(4).toLowerCase()}');
     expect(b.read(bulutProvider).aileId, aile);
     expect(db.bebek!.metin('ad'), 'Bebek');
     expect(db.bul('takip', mama.id)!.sayi('miktar'), 90);
     expect(db.es!.metin('rol'), 'anne');
+    debugPrint('ADIM: foto indir');
     final f = await b.read(fotoProvider).getir(foto!);
     expect(f != null && await f.length() > 100, true, reason: 'fotoğraf buluttan inmeli');
     await bekle(() => b.read(bulutProvider).uye == 2, 'iki üye');
+    debugPrint('ADIM: güncelle');
     await db.guncelle(db.bul('takip', mama.id)!, {'miktar': 120});
     for (var i = 0; i < 100 && (await b.read(vtProvider).kirliler()).isNotEmpty; i++) {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     }
 
     // ---- canlı eşitleme: sunucudaki değişiklik telefona kendiliğinden gelir
+    debugPrint('ADIM: canlı');
     await FirebaseFirestore.instance.collection('families').doc(aile).collection('items').doc('canli').set({'tur': 'mesaj', 'veri': {'metin': 'Merhaba', 't': DateTime.now().millisecondsSinceEpoch}, 'guncel': DateTime.now().millisecondsSinceEpoch, 'silindi': false, 'yapan': 'x', 'g': FieldValue.serverTimestamp()});
     await bekle(() => db.bul('mesaj', 'canli') != null, 'canlı mesaj');
+    debugPrint('ADIM: baba sil');
     await bb.hesabiSil('deneme123');
     b.dispose();
 
     // ---- anne yeni telefonda giriş yapar
     final y = await telefon('yeni');
     final by = y.read(bulutProvider.notifier)..baslat();
+    debugPrint('ADIM: anne giriş');
     expect(await by.girisYap('anne@example.com', 'deneme123'), true);
     expect(y.read(depoProvider.notifier).bul('takip', mama.id)!.sayi('miktar'), 120, reason: 'babanın değişikliği');
+    debugPrint('ADIM: anne sil');
     await by.hesabiSil('deneme123');
     expect(FirebaseAuth.instance.currentUser, isNull);
     y.dispose();
@@ -118,16 +129,21 @@ void main() {
 
   test('ninni çalar, video iner ve açılır, bildirim planlanır', () async {
     final c = await telefon('medya');
-    final k = await c.read(katalogProvider.future);
+    c.listen(katalogProvider, (_, _) {});
+    await bekle(() => c.read(katalogProvider).value != null, 'katalog');
+    final k = c.read(katalogProvider).value!;
     final s = c.read(sesProvider.notifier);
+    debugPrint('ADIM: gömülü ninni');
     await s.cal(k.ses.firstWhere((x) => x.id == 'n02'));
     await bekle(() => c.read(sesProvider).caliyor, 'gömülü ninni');
     s.zamanla(const Duration(seconds: 4));
     await bekle(() => c.read(sesProvider).oge == null, 'uyku zamanlayıcısı', sn: 12);
+    debugPrint('ADIM: indirilen ninni');
     await s.cal(k.ses.firstWhere((x) => !x.gomulu));
     await bekle(() => c.read(sesProvider).caliyor, 'indirilen ninni', sn: 60);
     await s.kapat();
     final v = k.video.first;
+    debugPrint('ADIM: video');
     final f = await c.read(medyaProvider).indir(v.id, 'mp4', v.url, (_) {});
     final p = VideoPlayerController.file(f);
     await p.initialize();
@@ -136,9 +152,11 @@ void main() {
     await p.dispose();
     final d = c.read(depoProvider.notifier);
     await d.kaydet('hatirlatma', {'ad': 'Test', 'tekrar': 'yok', 't': DateTime.now().add(const Duration(hours: 1)).millisecondsSinceEpoch});
+    debugPrint('ADIM: bildirim');
     await c.read(bildirimProvider).baslat();
     await Future<void>.delayed(const Duration(seconds: 3));
     expect(await const MethodChannel('bebegim/guncelleme').invokeMethod<bool>('izinVar'), isA<bool>());
+    debugPrint('ADIM: güncelleme');
     await c.read(guncellemeProvider.notifier).bak(sessiz: false);
     c.dispose();
   }, timeout: const Timeout(Duration(minutes: 4)));

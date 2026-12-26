@@ -81,7 +81,15 @@ class Bulut extends Notifier<BulutDurum> {
   bool _calisiyor = false, _tekrar = false;
 
   @override
-  BulutDurum build() => const BulutDurum();
+  BulutDurum build() {
+    ref.onDispose(() {
+      _bekle?.cancel();
+      _authAkisi?.cancel();
+      _kayitAkisi?.cancel();
+      _aileAkisi?.cancel();
+    });
+    return const BulutDurum();
+  }
 
   void baslat() {
     _f.settings = const Settings(persistenceEnabled: false);
@@ -92,6 +100,7 @@ class Bulut extends Notifier<BulutDurum> {
     state = state.kopya(hazir: true);
     _authAkisi?.cancel();
     _authAkisi = _a.authStateChanges().listen((u) async {
+      if (!ref.mounted) return;
       if (u == null) {
         await _durdur();
         state = const BulutDurum(hazir: true);

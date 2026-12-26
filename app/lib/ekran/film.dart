@@ -135,16 +135,19 @@ class _FilmOynaticiState extends ConsumerState<FilmOynatici> {
   int _i = -1;
   Timer? _z;
   VideoPlayerController? _v;
-  bool _dur = false;
+  bool _dur = false, _muzikBasladi = false;
   late final SesCalar _ses = ref.read(sesProvider.notifier);
 
   @override
   void initState() {
     super.initState();
     if (widget.muzik.isNotEmpty) {
-      ref.read(katalogProvider.future).then((k) {
-        for (final o in k.ses) {
-          if (o.id == widget.muzik && mounted && ref.read(sesProvider).oge?.id != o.id) _ses.cal(o);
+      ref.listenManual(katalogProvider, fireImmediately: true, (_, k) {
+        for (final o in k.value?.ses ?? const <SesOge>[]) {
+          if (o.id == widget.muzik && !_muzikBasladi) {
+            _muzikBasladi = true;
+            Future.microtask(() => _ses.cal(o));
+          }
         }
       });
     }

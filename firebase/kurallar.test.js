@@ -69,6 +69,14 @@ test('aile kurma ve silme', async () => {
   await assertFails(deleteDoc(doc(db('yeni'), 'families/F')));
   await assertSucceeds(deleteDoc(doc(db('anne'), 'families/F')));
 });
+test('uygulamanın gerçek akışı: kur, davet et, katıl, ayrıl', async () => {
+  const a = db('a'), b = db('b');
+  await assertSucceeds(setDoc(doc(a, 'families/Z'), { members: ['a'], createdAt: serverTimestamp() }));
+  await assertSucceeds(setDoc(doc(a, 'invites/ZZZZ2345'), { familyId: 'Z', createdBy: 'a', expiresAt: saat(24) }));
+  await assertSucceeds(updateDoc(doc(b, 'families/Z'), { members: arrayUnion('b'), inviteCode: 'ZZZZ2345' }));
+  await assertSucceeds(updateDoc(doc(b, 'families/Z'), { members: arrayRemove('b') }));
+  await assertSucceeds(updateDoc(doc(b, 'families/Z'), { members: arrayUnion('b'), inviteCode: 'ZZZZ2345' }));
+});
 test('kullanıcı kaydı kişiye özeldir', async () => {
   await assertSucceeds(setDoc(doc(db('anne'), 'users/anne'), { familyId: 'F' }));
   await assertFails(getDoc(doc(db('yabanci'), 'users/anne')));
