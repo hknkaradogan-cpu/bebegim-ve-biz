@@ -50,7 +50,7 @@ async function dene(ad, motor, aygit) {
   const calan = () => p.evaluate(() => window.ogeler.filter((e) => e.src || e.currentSrc).map((e) => ({ t: e.tagName, sn: +e.currentTime.toFixed(1), dur: e.paused, sure: +(e.duration || 0).toFixed(1), hata: e.error?.message, src: e.src.slice(0, 5) })));
   let n = 0;
   const cek = (x) => p.screenshot({ path: `${cikti}/${ad}_${String(++n).padStart(2, '0')}_${x}.png` });
-  const dugme = (x) => p.getByRole('button', { name: x }).first();
+  const dugme = (x) => p.getByRole('button', { name: x }).or(p.getByRole('group', { name: x })).or(p.getByRole('checkbox', { name: x })).first();
   const bas = async (x) => { console.log(`[${ad}] ${x}`); const d = dugme(x); await d.waitFor({ timeout: 40000 }); await (aygit.hasTouch ? d.tap({ force: true }) : d.click({ force: true })); await p.waitForTimeout(900); };
   const alan = async (x, v) => { const i = p.getByLabel(x).first(); await i.waitFor({ timeout: 20000 }); await i.click({ force: true }); await p.waitForTimeout(300); await p.keyboard.type(v, { delay: 15 }); };
   const metin = (x) => p.getByText(x).or(p.locator(`[aria-label*="${x}"]`)).first();
@@ -89,6 +89,13 @@ async function dene(ad, motor, aygit) {
       await bekle(async () => (await oku(`families/${aile}/items`)).some((d) => d.fields.tur.stringValue === 'push_sub' && d.fields.veri.mapValue.fields.sub.stringValue.includes('ornek.invalid')), 'bildirim aboneliği aileye yazıldı');
       await cek('bildirim_acik');
     }
+    await bas(/^Hızlı kayıt/);
+    { const i = p.locator('input').first(); await i.waitFor(); await p.waitForTimeout(500); await i.click({ force: true }); await p.waitForTimeout(400); await p.keyboard.type('90 ml mama icti', { delay: 20 }); }
+    await cek('hizli_kayit');
+    await bas(/^Devam/);
+    await cek('kayit_paneli');
+    await bas(/^Kaydet/);
+    await bekle(async () => (await oku(`families/${aile}/items`)).some((d) => d.fields.tur.stringValue === 'takip' && +d.fields.veri.mapValue.fields.miktar?.integerValue === 90), 'mama kaydı buluta gitti');
     await p.goto(URL_ + '#/takip');
     await p.waitForTimeout(1500);
     await cek('takip');

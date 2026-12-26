@@ -61,8 +61,8 @@ class AnaEkran extends ConsumerWidget {
             if (d.dogdu) Text(yasMetni(d.dogum!, an), style: const TextStyle(color: R.soluk, fontSize: 16, fontWeight: FontWeight.w700)),
           ]),
           const SizedBox(height: 18),
-          if (d.dogdu) ..._dogumSonrasi(context, ref, d) else ..._dogumOncesi(context, ref, d),
           if (kIsWeb) const WebBildirimKarti(),
+          if (d.dogdu) ..._dogumSonrasi(context, ref, d) else ..._dogumOncesi(context, ref, d),
           const Bolum('Yaklaşanlar'),
           if (hat.isEmpty)
             Kart(onTap: () => sayfa(context, const HatirlatmaEkrani()), child: const Row(children: [IkonKutu(Icons.add_alert_rounded, R.turuncuAcik, R.turuncu), SizedBox(width: 14), Expanded(child: Text('Hatırlatma ya da randevu ekleyin.'))]))
@@ -126,7 +126,7 @@ class AnaEkran extends ConsumerWidget {
           hizli(suren == null ? 'Uyudu' : 'Uyandı', 'uyku', const Color(0xFFDDE5FF), R.mavi, () => hizliKayit(context, ref, 'uyku'), uzun: () => kayitPaneli(context, ref, tip: 'uyku')),
           hizli('Bez', 'bez', const Color(0xFFD8F2E5), R.mint, () => hizliKayit(context, ref, 'bez'), uzun: () => kayitPaneli(context, ref, tip: 'bez')),
           hizli('Bakım', 'bakim', const Color(0xFFFFE6CC), R.turuncu, () => hizliKayit(context, ref, 'bakim'), uzun: () => kayitPaneli(context, ref, tip: 'bakim')),
-          hizli('Sesli kayıt', 'ses', const Color(0xFFE9DFFF), R.lavanta, () => sesliKayit(context, ref)),
+          hizli(kIsWeb ? 'Hızlı kayıt' : 'Sesli kayıt', 'ses', const Color(0xFFE9DFFF), R.lavanta, () => sesliKayit(context, ref)),
           hizli('Fotoğraf', 'foto', const Color(0xFFD9F3EC), R.mint, () => aniEkle(context, ref)),
         ],
       ),
