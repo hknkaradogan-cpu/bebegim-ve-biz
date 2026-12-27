@@ -84,7 +84,7 @@
       var bbYeni = false, bbGizli = 0, bbVardi = !!navigator.serviceWorker.controller;
       navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
       navigator.serviceWorker.addEventListener('controllerchange', function () { if (bbVardi) bbYeni = true; bbVardi = true; });
-      navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.git) location.hash = e.data.git; });
+      navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && 'h' in e.data && window.bbGit) bbGit(e.data.h); });
       document.addEventListener('visibilitychange', function () {
         if (document.hidden) { bbGizli = Date.now(); return; }
         if (bbYeni && Date.now() - bbGizli > 10 * 60000) return location.reload();

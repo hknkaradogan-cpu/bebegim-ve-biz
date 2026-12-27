@@ -62,7 +62,7 @@ self.addEventListener('notificationclick', (e) => {
   e.waitUntil((async () => {
     for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) {
       if (!c.url.startsWith(kok)) continue;
-      c.postMessage({ git });
+      c.postMessage({ h: h || '' });
       return c.focus();
     }
     return self.clients.openWindow(kok + git);

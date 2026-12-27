@@ -12,6 +12,7 @@ import 'ekran/plan.dart';
 import 'ekran/takip.dart';
 import 'ekran/videolar.dart';
 import 'servis/bildirim.dart';
+import 'servis/io.dart';
 import 'tema.dart';
 import 'veri/depo.dart';
 
@@ -60,9 +61,12 @@ class _UygulamaState extends ConsumerState<Uygulama> {
   void initState() {
     super.initState();
     ref.read(bildirimProvider).tiklandi = (h) {
+      // Üstte açık kalan sayfa, açılacak sekmeyi örtmesin.
+      _r.routerDelegate.navigatorKey.currentState?.popUntil((r) => r.isFirst);
       _r.go(h == 'mesaj' || h == 'aile' ? '/aile' : '/');
       if (h == 'plan') _r.routerDelegate.navigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => const PlanEkrani()));
     };
+    webBildirimDinle((h) => ref.read(bildirimProvider).tiklandi?.call(h));
   }
 
   @override

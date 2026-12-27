@@ -21,5 +21,6 @@ Future<XFile> paylasilacak(File f, {String? tur}) async => XFile(f.path, mimeTyp
 
 // Tarayıcıya özgü olanlar telefonda kullanılmaz.
 void calanYaz(String ad) {}
+void webBildirimDinle(void Function(String) f) {}
 String webBildirimDurumu() => 'yok';
 Future<String?> webBildirimAc(String anahtar) async => null;

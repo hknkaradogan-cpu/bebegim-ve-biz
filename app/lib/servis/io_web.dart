@@ -185,6 +185,12 @@ void calanYaz(String ad) {
   } catch (_) {}
 }
 
+@JS('bbGit')
+external set _git(JSFunction f);
+
+/// Uygulama açıkken bildirime dokunulunca çağrılır.
+void webBildirimDinle(void Function(String) f) => _git = ((JSString h) => f(h.toDart)).toJS;
+
 /// 'yok' (desteklenmiyor), 'sor', 'acik', 'kapali' (kullanıcı reddetmiş)
 String webBildirimDurumu() {
   try {

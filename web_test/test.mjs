@@ -141,9 +141,10 @@ async function dene(ad, motor, aygit) {
       console.log('[chrome] bildirim:', JSON.stringify(bil));
       assert.deepEqual(bil, [['Hakan', 'Yoldayım', 'mesaj']]);
       // bildirime dokununca açık uygulama ilgili sayfaya gider
-      await p.goto(URL_ + '#/takip');
-      await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { git: '#/aile' } })));
+      await cek('bildirim_once');
+      await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { h: 'mesaj' } })));
       await metin('Mesajlaşma').waitFor({ timeout: 10000 });
+      await cek('bildirim_sonra');
       await b.setOffline(true);
       await p.goto(URL_);
       await p.reload();

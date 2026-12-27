@@ -291,8 +291,10 @@ class Bulut extends Notifier<BulutDurum> {
         break;
       } on FirebaseException catch (e) {
         debugPrint('Aileden ayrılma ${i + 1}. deneme (${l.length} üye): ${e.code}');
-        if (i == 2) rethrow;
-        await Future<void>.delayed(const Duration(milliseconds: 500));
+        // İstek yinelenmişse ilki başarılı olmuştur; artık üye değilsek sorun yoktur.
+        await Future<void>.delayed(Duration(milliseconds: 500 * (i + 1)));
+        if (i == 2 && ((await _uyeler())?.contains(u.uid) ?? false)) rethrow;
+        if (i == 2) break;
       }
     }
     await _f.collection('users').doc(u.uid).delete();
