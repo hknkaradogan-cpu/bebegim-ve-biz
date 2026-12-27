@@ -103,6 +103,16 @@ async function dene(ad, motor, aygit) {
     await p.goto(URL_ + '#/takip');
     await p.waitForTimeout(1500);
     await cek('takip');
+    // fotoğraf: seç, küçült, sakla, buluta gönder
+    await p.goto(URL_ + '#/');
+    await p.waitForTimeout(1200);
+    await bas(/^Fotoğraf/);
+    const [sec] = await Promise.all([p.waitForEvent('filechooser', { timeout: 20000 }), bas(/^Galeriden seç/)]);
+    await sec.setFiles('../app/ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png');
+    await p.waitForTimeout(2500);
+    await cek('foto_formu');
+    await bas(/^Kaydet/);
+    await bekle(async () => (await oku(`families/${aile}/photos`)).length === 1, 'fotoğraf buluta gitti');
     // sayfa yenilenince kayıtlar ve oturum kalmalı
     await p.reload();
     if (ad === 'webkit') await p.locator('#devam').tap();
@@ -110,6 +120,12 @@ async function dene(ad, motor, aygit) {
     await p.goto(URL_ + '#/aile');
     await metin('Merhaba canım').waitFor({ timeout: 30000 });
     await cek('aile');
+    await p.goto(URL_ + '#/');
+    await p.waitForTimeout(3000);
+    await p.mouse.move(180, 500);
+    await p.mouse.wheel(0, 1500);
+    await p.waitForTimeout(1500);
+    await cek('ana_alt');
     // ninni
     await p.goto(URL_ + '#/videolar');
     await p.waitForTimeout(2500);
