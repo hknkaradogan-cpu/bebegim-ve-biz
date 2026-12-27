@@ -179,12 +179,16 @@ void main() {
       await dq.kaydet('uye', {'rol': 'anne'}, id: dq.benId);
       await dq.kaydet('profil', {'dogdu': false}, id: 'bebek');
       await bq.kayitOl('q$i@example.com', 'deneme123');
+      debugPrint('ADIM: q katıl');
       await bq.katil(kod);
       expect(dq.liste('uye').length, 2, reason: 'eşin kimliği üzerine yazılmamalı');
+      debugPrint('ADIM: q sil');
       await bq.hesabiSil('deneme123');
+      debugPrint('ADIM: r giriş');
       final r = await telefon('r$i');
       final br = r.read(bulutProvider.notifier)..baslat();
       expect(await br.girisYap('p$i@example.com', 'deneme123'), true);
+      debugPrint('ADIM: r sil');
       await br.hesabiSil('deneme123');
       expect(FirebaseAuth.instance.currentUser, isNull);
       q.dispose();

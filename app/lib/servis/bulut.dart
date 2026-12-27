@@ -289,7 +289,8 @@ class Bulut extends Notifier<BulutDurum> {
           await _aile.delete();
         }
         break;
-      } on FirebaseException {
+      } on FirebaseException catch (e) {
+        debugPrint('Aileden ayrılma ${i + 1}. deneme (${l.length} üye): ${e.code}');
         if (i == 2) rethrow;
         await Future<void>.delayed(const Duration(milliseconds: 500));
       }

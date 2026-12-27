@@ -30,10 +30,11 @@ async function dene(ad, motor, aygit) {
   await yaz(`families/${aile}/items/bebek`, kayit('profil', { ad: 'Deniz', dogdu: true, dogum: an - 70 * gun }));
   await yaz(`families/${aile}/items/baba1`, kayit('uye', { rol: 'baba', ad: 'Hakan' }));
   await yaz(`families/${aile}/items/m1`, kayit('mesaj', { metin: 'Merhaba canım', t: an - 60000 }));
-  const t = await motor.launch(ad === 'chrome' ? { args: ['--autoplay-policy=user-gesture-required'] } : {});
+  const t = await motor.launch(ad === 'chrome' ? { channel: process.env.CI ? 'chrome' : undefined, args: ['--autoplay-policy=user-gesture-required'] } : {});
   const b = await t.newContext({ ...aygit, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
   const p = await b.newPage();
   izle(p, ad);
+  p.on('response', (r) => { if (r.status() >= 400) console.log(`[${ad}] ${r.status()} ${r.request().method()} ${r.url().slice(0, 160)}`); });
   await p.addInitScript(() => {
     const c = Document.prototype.createElement; window.ogeler = [];
     Document.prototype.createElement = function (...a) { const e = c.apply(this, a); if (/^(audio|video)$/i.test(a[0])) window.ogeler.push(e); return e; };
@@ -139,6 +140,10 @@ async function dene(ad, motor, aygit) {
       const bil = await p.evaluate(async () => (await (await navigator.serviceWorker.ready).getNotifications()).map((n) => [n.title, n.body, n.data.h]));
       console.log('[chrome] bildirim:', JSON.stringify(bil));
       assert.deepEqual(bil, [['Hakan', 'Yoldayım', 'mesaj']]);
+      // bildirime dokununca açık uygulama ilgili sayfaya gider
+      await p.goto(URL_ + '#/takip');
+      await p.evaluate(() => navigator.serviceWorker.dispatchEvent(new MessageEvent('message', { data: { git: '#/aile' } })));
+      await metin('Mesajlaşma').waitFor({ timeout: 10000 });
       await b.setOffline(true);
       await p.goto(URL_);
       await p.reload();

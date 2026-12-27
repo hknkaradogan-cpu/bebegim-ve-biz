@@ -124,6 +124,13 @@ final uzakVideoProvider = StreamProvider<List<VideoOge>>((ref) {
   return ref.read(bulutProvider.notifier).icerikler();
 });
 
+class SunucuHatasi implements Exception {
+  final int kod;
+  const SunucuHatasi(this.kod);
+  @override
+  String toString() => 'Sunucu yanıtı: $kod';
+}
+
 final medyaProvider = Provider<Medya>(Medya.new);
 
 /// Ses ve videoları telefona indirir; ikinci açılışta internet gerekmez.
@@ -134,7 +141,19 @@ class Medya {
   File _yer(String id, String uz) => File(p.join(ref.read(klasorProvider).path, 'medya', '$id.$uz'));
   bool indi(String id, String uz) => _yer(id, uz).existsSync();
 
+  /// Geçici sunucu hatasında kısa aralarla kendiliğinden yeniden dener.
   Future<File> indir(String id, String uz, String url, void Function(double) ilerleme) async {
+    for (var i = 0; ; i++) {
+      try {
+        return await _indir(id, uz, url, ilerleme);
+      } on SunucuHatasi {
+        if (i == 2) rethrow;
+        await Future<void>.delayed(Duration(seconds: 1 + 2 * i));
+      }
+    }
+  }
+
+  Future<File> _indir(String id, String uz, String url, void Function(double) ilerleme) async {
     final f = _yer(id, uz);
     if (await f.exists()) return f;
     await f.parent.create(recursive: true);
@@ -142,6 +161,7 @@ class Medya {
     final c = http.Client();
     try {
       final r = await c.send(http.Request('GET', Uri.parse(url))).timeout(const Duration(seconds: 20));
+      if (r.statusCode >= 500 || r.statusCode == 429) throw SunucuHatasi(r.statusCode);
       if (r.statusCode != 200) throw HttpException('Sunucu yanıtı: ${r.statusCode}');
       final toplam = r.contentLength ?? 0;
       var n = 0;

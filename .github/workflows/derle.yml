@@ -158,6 +158,19 @@ jobs:
           { git log -1 --format=%B | sed '/^Co-Authored-By/,$d'; echo; echo '---'; echo "Telefona kurmak için BebegimVeBiz.apk dosyasını indirin."; echo "SHA-256: $(sha256sum cikti/BebegimVeBiz.apk | cut -d' ' -f1)"; } > not.md
           gh release create "v$SURUM" cikti/* --title "Bebeğim ve Biz $SURUM" --notes-file not.md --latest
 
+  web_yayin:
+    needs: [test, kurallar, web, cihaz]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: web, path: site }
+      - name: GitHub Pages dalına koy
+        run: |
+          cd site && test -f .nojekyll && test -f main.dart.js && git init -q -b gh-pages && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Web $SURUM"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" gh-pages
+
   ios:
     runs-on: macos-15-intel
     steps:
