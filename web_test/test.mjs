@@ -90,6 +90,7 @@ async function dene(ad, motor, aygit) {
       await bas(/^Bildirimleri aç$/);
       await bekle(async () => (await oku(`families/${aile}/items`)).some((d) => d.fields.tur.stringValue === 'push_sub' && d.fields.veri.mapValue.fields.sub.stringValue.includes('ornek.invalid')), 'bildirim aboneliği aileye yazıldı');
       await cek('bildirim_acik');
+      await p.waitForTimeout(5000);
     }
     await bas(/^Hızlı kayıt/);
     { const i = p.locator('input').first(); await i.waitFor(); await p.waitForTimeout(500); await i.click({ force: true }); await p.waitForTimeout(400); await p.keyboard.type('90 ml mama icti', { delay: 20 }); }
