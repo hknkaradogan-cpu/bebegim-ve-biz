@@ -1,0 +1,2 @@
+12-27 01:06:47.631  3636  3693 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-27 01:06:50.573  3636  3636 I System.out: flutterEngine warmed up

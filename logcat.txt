@@ -1,0 +1,25 @@
+12-27 01:06:47.631  3636  3693 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-27 01:06:50.573  3636  3636 I System.out: flutterEngine warmed up
+12-27 01:09:28.629  6653  6706 D FlutterJNI: Beginning load of flutter...
+12-27 01:09:28.664  6653  6706 D FlutterJNI: flutter (null) was loaded normally!
+12-27 01:09:30.096  6653  6707 I ResourceExtractor: Extracted baseline resource assets/flutter_assets/kernel_blob.bin
+12-27 01:09:30.101  6653  6707 I ResourceExtractor: Extracted baseline resource assets/flutter_assets/vm_snapshot_data
+12-27 01:09:30.182  6653  6707 I ResourceExtractor: Extracted baseline resource assets/flutter_assets/isolate_snapshot_data
+12-27 01:09:30.321  6653  6720 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(104)] Using the Impeller rendering backend (OpenGLES).
+12-27 01:09:30.442  6653  6727 I flutter : The Dart VM service is listening on http://127.0.0.1:33353/rvgkQ7HCFb0=/
+12-27 01:09:32.891  6653  6653 I System.out: flutterEngine warmed up
+12-27 01:09:40.864  6653  6858 I Itme    : gönderildi: 201
+12-27 01:10:07.145  6653  6653 I ExoPlayerImpl: Init 4980478 [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-27 01:10:11.726  6653  6653 I ExoPlayerImpl: Release 4980478 [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-27 01:10:13.083  6653  6653 I ExoPlayerImpl: Init aa6e1aa [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-27 01:10:13.284  6653  6653 I ExoPlayerImpl: Release aa6e1aa [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-27 01:10:13.329  6653  6653 I ExoPlayerImpl: Init 3ba797b [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-27 01:10:14.005  6653  6653 I ExoPlayerImpl: Release 3ba797b [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-27 01:10:18.389  6653  6653 I ExoPlayerImpl: Init 58f90d3 [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-27 01:10:18.983  6653  6653 I ExoPlayerImpl: Release 58f90d3 [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-27 01:10:22.437  6653  6653 I ExoPlayerImpl: Init 92d1015 [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-27 01:10:22.578  6653  6653 I ExoPlayerImpl: Release 92d1015 [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-27 01:10:23.773  6653  6653 I ExoPlayerImpl: Init 5e279e8 [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-27 01:10:24.091  6653  6653 I ExoPlayerImpl: Release 5e279e8 [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]
+12-27 01:10:55.147  6653  6653 I ExoPlayerImpl: Init b9730c [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34]
+12-27 01:11:06.864  6653  6653 I ExoPlayerImpl: Release b9730c [AndroidXMedia3/1.9.2] [emu64xa, sdk_gphone64_x86_64, Google, 34] [media3.common, media3.exoplayer, media3.decoder, media3.datasource, media3.extractor]

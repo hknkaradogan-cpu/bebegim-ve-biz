@@ -1,0 +1,13 @@
+hazır
+2026-12-27T01:09:35.175Z {
+  b: 'Hakan',
+  g: 'Yoldayım, süt aldım',
+  h: 'mesaj',
+  i: '0c301a9a-75ee-466b-bb20-5e9c07a8f440'
+}
+2026-12-27T01:09:41.077Z {
+  b: 'Vitamin',
+  g: 'Hatırlatma',
+  h: 'hatirlatma',
+  i: '4a01a7b3-1bbb-4583-a1d8-170f74e7bce7'
+}
