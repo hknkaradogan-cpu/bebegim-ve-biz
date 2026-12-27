@@ -13,6 +13,14 @@ import java.io.File
 class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bebegim/itme").setMethodCallHandler { c, r ->
+            if (c.method == "planla") {
+                Itme.planla(applicationContext, c.arguments as String)
+                r.success(null)
+            } else {
+                r.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "bebegim/guncelleme").setMethodCallHandler { c, r ->
             try {
                 when (c.method) {

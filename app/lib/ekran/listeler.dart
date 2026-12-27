@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +9,7 @@ import '../veri/kayit.dart';
 import '../veri/sabitler.dart';
 import '../veri/yardim.dart';
 import 'ortak.dart';
+import 'web_bildirim.dart';
 
 const _basliklar = {'gorev': 'Görevler', 'alisveris': 'Alışveriş listesi', 'canta': 'Hastane çantası'};
 const _hazir = {'gorev': hazirGorevler, 'alisveris': hazirAlisveris, 'canta': hazirCanta};
@@ -169,12 +171,13 @@ class _HatirlatmaEkraniState extends ConsumerState<HatirlatmaEkrani> {
         label: const Text('Ekle'),
       ),
       body: ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 100), children: [
+        if (kIsWeb) const WebBildirimKarti(ayrinti: true),
         if (d.dogdu)
           Kart(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               const Row(children: [Ikon('biberon', boy: 32, zemin: R.pembeAcik), SizedBox(width: 12), Expanded(child: Text('Beslenme hatırlatması', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)))]),
               const SizedBox(height: 4),
-              const Text('Son beslenmeden bu kadar saat sonra haber verir.', style: TextStyle(color: R.soluk)),
+              const Text(kIsWeb ? 'Son beslenmeden bu kadar saat sonrası ana sayfadaki “Yaklaşanlar”da görünür. iPhone’a beslenme bildirimi gönderilmez.' : 'Son beslenmeden bu kadar saat sonra haber verir.', style: TextStyle(color: R.soluk)),
               const SizedBox(height: 12),
               Secim(const {'0': 'Kapalı', '2': '2 saat', '3': '3 saat', '4': '4 saat'}, '$s', (x) async {
                 await d.ayar.setInt('beslenmeSaat', int.parse(x));

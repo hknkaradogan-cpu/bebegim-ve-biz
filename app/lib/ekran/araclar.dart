@@ -1,12 +1,14 @@
 import 'dart:async';
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../servis/io.dart';
 import '../servis/pdf.dart';
 import '../servis/ses_calar.dart';
 import '../tema.dart';
@@ -512,7 +514,13 @@ class _DoktorEkraniState extends ConsumerState<DoktorEkrani> {
     try {
       await ref.read(ayarProvider).setString('doktorSoru', _s.text);
       final f = await doktorOzeti(ref, gun: _gun, notlar: _not, sorular: _s.text.trim());
-      await SharePlus.instance.share(ShareParams(files: [XFile(f.path, mimeType: 'application/pdf')], subject: 'Bebek takip özeti'));
+      final x = await paylasilacak(f, tur: 'application/pdf');
+      // Tarayıcı paylaşımı yalnızca dokunma anında açar; PDF hazırlanınca yeniden sorulur.
+      if (kIsWeb && (!mounted || !await onay(context, 'Özet hazır', 'PDF dosyasını doktorunuza gönderebilir ya da telefona kaydedebilirsiniz.', evet: 'Paylaş', tehlike: false))) {
+        if (mounted) setState(() => _calis = false);
+        return;
+      }
+      await SharePlus.instance.share(ShareParams(files: [x], subject: 'Bebek takip özeti'));
     } catch (_) {
       if (mounted) bilgi(context, 'Özet hazırlanamadı. Yeniden deneyin.');
     }

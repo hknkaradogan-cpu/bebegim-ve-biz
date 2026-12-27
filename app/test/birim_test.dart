@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -6,6 +7,7 @@ import 'package:bebegim_ve_biz/ekran/plan.dart' show destekOner;
 import 'package:bebegim_ve_biz/servis/bildirim.dart';
 import 'package:bebegim_ve_biz/servis/guncelleme.dart';
 import 'package:bebegim_ve_biz/servis/icerik.dart';
+import 'package:bebegim_ve_biz/servis/itme.dart';
 import 'package:bebegim_ve_biz/servis/pdf.dart';
 import 'package:bebegim_ve_biz/servis/ses_komut.dart';
 import 'package:bebegim_ve_biz/veri/depo.dart';
@@ -36,6 +38,49 @@ Future<ProviderContainer> kap([List<Kayit> ilk = const []]) async {
 
 void main() {
   setUpAll(() => initializeDateFormatting('tr'));
+  test('aynı anda gelen iki indirme birbirini beklemeden bitmez', () async {
+    final c = await kap();
+    final d = c.read(depoProvider.notifier);
+    const u = Kayit(id: 'es', tur: 'uye', veri: {'rol': 'baba'}, guncel: 5, kirli: false, yapan: 'es');
+    unawaited(d.uzaktanUygula(const [u]));
+    await d.uzaktanUygula(const [u]);
+    expect(d.bul('uye', 'es'), isNotNull);
+  });
+  group('iPhone bildirimi', () {
+    test('şifreleme RFC 8291 örneğiyle aynı sonucu verir', () {
+      final c = itmeSifrele(utf8.encode('When I grow up, I want to be a watermelon'), 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', 'BTBZMqHH6r4Tts7J_aSIgg',
+          tuz: b64Oku('DGv6ra1nlYgDCS1FRnbzlw'), gecici: 'yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw');
+      expect(b64(c), 'DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN');
+    });
+    test('hangi kayıtlar eşe haber verilir', () async {
+      final c = await kap();
+      final d = c.read(depoProvider.notifier);
+      await d.kaydet('uye', {'rol': 'baba', 'ad': 'Hakan'}, id: d.benId);
+      final m = await d.kaydet('mesaj', {'metin': 'Yoldayım'});
+      expect(haberMetni(d, m), (m.id, 'Hakan', 'Yoldayım', 'mesaj'));
+      expect(haberMetni(d, m, an: DateTime.now().add(const Duration(hours: 13))), isNull, reason: 'eski mesaj');
+      final g = await d.kaydet('gorev', {'ad': 'Bez al'});
+      expect(haberMetni(d, g)?.$2, 'Yeni görev');
+      expect(haberMetni(d, await d.guncelle(g, {'bitti': true, 'bitiren': d.benId}))?.$2, 'Görev tamamlandı');
+      expect(haberMetni(d, await d.guncelle(g, {'bitti': true, 'bitiren': 'es'})), isNull);
+      const es = Kayit(id: 'x', tur: 'mesaj', veri: {'metin': 'a'}, guncel: 9999999999999, yapan: 'es');
+      expect(haberMetni(d, es), isNull, reason: 'eşin kendi mesajı geri gönderilmez');
+      expect(haberMetni(d, await d.kaydet('takip', {'tip': 'mama'})), isNull);
+    });
+    test('eşe giden hatırlatmalar: günlük bir hafta açılır, beslenme gönderilmez', () async {
+      final c = await kap();
+      final d = c.read(depoProvider.notifier);
+      final an = DateTime(2026, 12, 27, 12);
+      await d.ayar.setInt('beslenmeSaat', 3);
+      await d.kaydet('takip', {'tip': 'mama', 't': an.millisecondsSinceEpoch});
+      await d.kaydet('hatirlatma', {'ad': 'D vitamini', 'tekrar': 'gunluk', 't': DateTime(2026, 1, 1, 9).millisecondsSinceEpoch});
+      await d.kaydet('randevu', {'ad': 'Kontrol', 't': an.add(const Duration(hours: 5)).millisecondsSinceEpoch});
+      final l = itilecekler(d, an);
+      expect(l.where((h) => h.baslik == 'D vitamini').map((h) => h.t.day), [28, 29, 30, 31, 1, 2, 3]);
+      expect(l.where((h) => h.baslik == 'Randevuya 2 saat kaldı'), hasLength(1));
+      expect(l.any((h) => h.anahtar == 'beslenme'), isFalse);
+    });
+  });
   group('yaş ve tarih', () {
     test('gün, ay ve yıl', () {
       final d = DateTime(2026, 1, 31);

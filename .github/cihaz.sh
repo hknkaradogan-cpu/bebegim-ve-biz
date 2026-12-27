@@ -16,10 +16,12 @@ adb shell settings put global window_animation_scale 1
 # Ses kaydı testi için mikrofon izni; uygulama test başında kurulduğundan döngüde verilir.
 (while true; do adb shell pm grant com.bebegimvebiz.app android.permission.RECORD_AUDIO >/dev/null 2>&1; sleep 2; done) & IZIN=$!
 (while true; do sleep 6; adb exec-out screencap -p > $D/akis_$(date +%H%M%S).png; done) & CEK=$!
+mkdir -p /tmp/alici && cp .github/itme_alici.cjs /tmp/alici/ && (cd /tmp/alici && npm install --no-audit --no-fund http_ece@1 >/dev/null)
+node /tmp/alici/itme_alici.cjs > $D/alici.txt 2>&1 & ALICI=$!
 cd firebase
 set +e
 firebase emulators:exec --project demo-bebegim --only auth,firestore "cd ../app && flutter test integration_test/uctan_uca_test.dart -d emulator-5554 --reporter expanded" 2>&1 | tee $D/test.txt
 S=${PIPESTATUS[0]}
-kill $CEK $IZIN
-adb logcat -d | grep -E 'flutter|AndroidRuntime|ExoPlayer|FATAL' | tail -400 > $D/logcat.txt
+kill $CEK $IZIN $ALICI
+adb logcat -d | grep -E 'flutter|AndroidRuntime|ExoPlayer|Itme|FATAL' | tail -400 > $D/logcat.txt
 exit $S

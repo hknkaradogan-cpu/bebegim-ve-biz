@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -8,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../servis/bulut.dart';
 import '../servis/guncelleme.dart';
 import '../servis/icerik.dart';
+import '../servis/io.dart';
 import '../tema.dart';
 import '../veri/depo.dart';
 import '../veri/sabitler.dart';
@@ -131,8 +130,9 @@ class GizlilikEkrani extends StatelessWidget {
   static const _m = [
     ('Telefonunuzda', 'Bütün kayıtlar ve fotoğraflar uygulamanın özel alanında saklanır. Hesap açmadan da kullanabilirsiniz; bu durumda hiçbir kayıt telefondan çıkmaz.'),
     ('Bulutta', 'Hesap açarsanız kayıtlar ve fotoğraflar Google Firebase’in Avrupa sunucularında yedeklenir. Güvenlik kuralları yalnızca aileye katılmış iki ebeveynin okumasına izin verir. Uygulamanın sahibi teknik olarak Firebase projesini yönetir.'),
+    ('iPhone bildirimleri', 'Eşiniz uygulamayı iPhone’da ana ekrandan kullanıyorsa mesaj, görev ve hatırlatma bildirimlerini sizin telefonunuz gönderir. Metin telefonunuzda şifrelenir ve yalnızca eşinizin telefonunda açılır; aradaki Apple hizmeti içeriği okuyamaz.'),
     ('Fotoğraflar', 'Eklenen fotoğraflardan konum bilgisi silinir. Bir anıyı sildiğinizde fotoğraf telefondan ve buluttan da silinir. Video anılar yalnızca eklendiği telefonda kalır.'),
-    ('Sesli kayıt', 'Konuşmanız telefonunuzun konuşma tanıma hizmetiyle (Google ya da Apple) metne çevrilir. Bu konuşmalar saklanmaz. “Kendi sesinizle” kaydettiğiniz ninniler ise yalnızca bu telefonda durur, buluta gönderilmez.'),
+    ('Sesli kayıt', 'Konuşmanız telefonunuzun konuşma tanıma hizmetiyle (Google ya da Apple) metne çevrilir. Bu konuşmalar saklanmaz. Android’de “kendi sesinizle” kaydettiğiniz ninniler ise yalnızca bu telefonda durur, buluta gönderilmez.'),
     ('Reklam ve izleme', 'Uygulamada reklam, reklam kimliği ya da kullanım takibi yoktur.'),
     ('Silme hakkı', 'Aile hesabı ekranındaki “Hesabımı sil” seçeneği hesabınızı, son üye sizseniz buluttaki bütün aile verisini kalıcı olarak siler.'),
     ('Sağlık bilgileri', 'Uygulama tanı koymaz ve tedavi önermez. Acil durumda 112’yi arayın.'),

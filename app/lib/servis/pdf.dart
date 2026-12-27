@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -11,6 +9,7 @@ import '../veri/kayit.dart';
 import '../veri/sabitler.dart';
 import '../veri/yardim.dart';
 import 'foto.dart';
+import 'io.dart';
 
 /// Doktora gösterilecek özet: yalnızca kaydedilenleri yazar, yorum yapmaz.
 Future<File> doktorOzeti(WidgetRef ref, {required int gun, required bool notlar, String sorular = ''}) async {

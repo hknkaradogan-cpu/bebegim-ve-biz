@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 const depoAdresi = 'hknkaradogan-cpu/bebegim-ve-biz';
+/// iPhone’da ana ekrana eklenen web sürümü.
+const webAdresi = 'https://hknkaradogan-cpu.github.io/bebegim-ve-biz/';
 const icerikAdresi = 'https://raw.githubusercontent.com/$depoAdresi/main/icerik';
 
 class Tip {

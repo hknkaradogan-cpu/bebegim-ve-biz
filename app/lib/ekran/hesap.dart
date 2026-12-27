@@ -6,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 import '../servis/bulut.dart';
 import '../tema.dart';
 import '../veri/depo.dart';
+import '../veri/sabitler.dart';
 import '../veri/yardim.dart';
 import 'ortak.dart';
 
@@ -242,7 +243,7 @@ class _HesapEkraniState extends ConsumerState<HesapEkrani> {
                     ),
                   ),
                   const SizedBox(width: 12),
-                  Expanded(child: FilledButton(onPressed: () => SharePlus.instance.share(ShareParams(text: 'Bebeğim ve Biz uygulamasında ailemize katıl. Davet kodu: $_davet (24 saat geçerli)')), child: const Text('Paylaş'))),
+                  Expanded(child: FilledButton(onPressed: () => SharePlus.instance.share(ShareParams(text: 'Bebeğim ve Biz uygulamasında ailemize katıl.\n\niPhone: $webAdresi adresini Safari’de aç.\nAndroid: https://github.com/$depoAdresi/releases/latest/download/BebegimVeBiz.apk\n\nDavet kodu: $_davet (24 saat geçerli)')), child: const Text('Paylaş'))),
                 ]),
               ],
             ]),

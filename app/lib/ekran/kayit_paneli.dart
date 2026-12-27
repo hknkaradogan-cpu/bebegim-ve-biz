@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:speech_to_text/speech_to_text.dart';
@@ -168,7 +169,7 @@ class _KayitFormuState extends ConsumerState<_KayitFormu> {
 
 // ---------------------------------------------------------------- sesle kayıt
 Future<void> sesliKayit(BuildContext c, WidgetRef ref) async {
-  final m = await altPanel<String>(c, (_) => const _Dinle());
+  final m = await altPanel<String>(c, (_) => kIsWeb ? const _Yaz() : const _Dinle());
   if (m == null || m.trim().isEmpty || !c.mounted) return;
   final k = komutCoz(m);
   if (k == null) {
@@ -187,6 +188,33 @@ Future<void> sesliKayit(BuildContext c, WidgetRef ref) async {
     return;
   }
   await kayitPaneli(c, ref, komut: k);
+}
+
+/// Tarayıcıda mikrofon yerine klavye açılır; iPhone klavyesindeki mikrofonla da söylenebilir.
+class _Yaz extends StatefulWidget {
+  const _Yaz();
+  @override
+  State<_Yaz> createState() => _YazState();
+}
+
+class _YazState extends State<_Yaz> {
+  final _c = TextEditingController();
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text('Hızlı kayıt', style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 6),
+        const Text('Yazın ya da klavyedeki mikrofona dokunup söyleyin.', style: TextStyle(color: R.soluk)),
+        const SizedBox(height: 14),
+        TextField(controller: _c, autofocus: true, maxLength: 200, onSubmitted: (x) => Navigator.pop(context, x), decoration: const InputDecoration(hintText: 'Yarım saat önce 120 ml mama içti', counterText: '')),
+        const SizedBox(height: 14),
+        FilledButton(onPressed: () => Navigator.pop(context, _c.text), child: const Text('Devam')),
+      ]);
 }
 
 class _Dinle extends StatefulWidget {

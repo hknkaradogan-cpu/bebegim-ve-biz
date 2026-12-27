@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -13,6 +12,8 @@ import '../veri/kayit.dart';
 import '../veri/plan.dart';
 import '../veri/sabitler.dart';
 import '../veri/yardim.dart';
+import 'io.dart';
+import 'itme.dart';
 
 class Hatirlatma {
   final String anahtar, baslik, govde;
@@ -22,7 +23,7 @@ class Hatirlatma {
 }
 
 /// Kayıtlardan yaklaşan hatırlatmaları çıkarır (saf işlev, test edilir).
-List<Hatirlatma> yaklasanlar(Depo d, DateTime an) {
+List<Hatirlatma> yaklasanlar(Depo d, DateTime an, {int? beslenmeSaat, bool? planKapali}) {
   final l = <Hatirlatma>[];
   for (final h in d.liste('hatirlatma')) {
     if (h.evet('kapali')) continue;
@@ -49,14 +50,14 @@ List<Hatirlatma> yaklasanlar(Depo d, DateTime an) {
       l.add(Hatirlatma('asi-${a.id}', DateTime(g.year, g.month, g.day - 3, 10), 'Aşı zamanı yaklaşıyor', '${a.donem}: ${tarih(g)}. Aile hekiminizden randevu alın.'));
     }
   }
-  if (dogum != null && d.ayar.getBool('planKapali') != true) {
+  if (dogum != null && (planKapali ?? d.ayar.getBool('planKapali') ?? false) == false) {
     for (final p in dogumPlani) {
       if (planYapildi(d, p)) continue;
       l.add(Hatirlatma('plan-${p.id}', planGunu(dogum, p.ilk).add(const Duration(hours: 10)), p.baslik, p.metin));
       if (p.sonTarih) l.add(Hatirlatma('plans-${p.id}', planGunu(dogum, p.son - 5).add(const Duration(hours: 10)), 'Son 5 gün: ${p.baslik}', 'Son gün: ${tarih(planGunu(dogum, p.son))}'));
     }
   }
-  final aralik = d.ayar.getInt('beslenmeSaat') ?? 0;
+  final aralik = beslenmeSaat ?? d.ayar.getInt('beslenmeSaat') ?? 0;
   if (aralik > 0) {
     final s = d.sonTakip(beslenmeTipleri);
     if (s != null) l.add(Hatirlatma('beslenme', s.t.add(Duration(hours: aralik)), 'Beslenme zamanı', 'Son beslenmenin üzerinden $aralik saat geçti.'));
@@ -84,7 +85,8 @@ class Bildirim {
   );
 
   Future<void> baslat() async {
-    if (_hazir) return;
+    // Tarayıcıda bildirimi eşin telefonu gönderir, bkz. [Itme].
+    if (_hazir || kIsWeb) return;
     try {
       tzd.initializeTimeZones();
       try {
@@ -116,7 +118,11 @@ class Bildirim {
 
   void planla() {
     _bekle?.cancel();
-    _bekle = Timer(const Duration(seconds: 2), _planla);
+    _bekle = Timer(const Duration(seconds: 2), () {
+      if (!ref.mounted) return;
+      _planla();
+      ref.read(itmeProvider).planla();
+    });
   }
 
   Future<void> _planla() async {

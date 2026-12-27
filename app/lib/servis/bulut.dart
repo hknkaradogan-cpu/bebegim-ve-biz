@@ -12,6 +12,7 @@ import '../veri/vt.dart';
 import 'bildirim.dart';
 import 'foto.dart';
 import 'icerik.dart';
+import 'itme.dart';
 
 class BulutDurum {
   final bool hazir, girisli, dogrulandi, yonetici, esitleniyor;
@@ -181,11 +182,13 @@ class Bulut extends Notifier<BulutDurum> {
 
   /// Çıkışta veriler telefonda kalır, eşitleme durur.
   Future<void> cikis() async {
+    await ref.read(itmeProvider).webKapat();
     await _hemenGonder();
     await _durdur();
     await _depo.ayar.remove('aileId');
     await _depo.ayar.remove('sonEsitleme');
     await _vt.hepsiniKirlet();
+    unawaited(ref.read(itmeProvider).planla());
     await _a.signOut();
   }
 
@@ -267,32 +270,37 @@ class Bulut extends Notifier<BulutDurum> {
   Future<void> aileden() async {
     final u = _a.currentUser!;
     final kayitlar = await _vt.hepsi();
-    // Önce canlı dinleme ve bekleyen gönderimler durur; ayrılma tek seferlik işlemle yapılır.
+    // Önce canlı dinleme ve bekleyen gönderimler durur; sonra ayrılınır.
     await _durdur();
     _bekle?.cancel();
     while (_calisiyor) {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     }
-    final son = (await _uyeler())?.length == 1;
-    if (son) await _icerigiSil();
-    try {
-      await _f.runTransaction((t) async {
-        final l = List<String>.from((await t.get(_aile)).data()?['members'] ?? const []);
+    // Güvenlik kuralları yalnızca kendimizi çıkarmaya, tek kaldıysak aileyi silmeye izin verir.
+    // Eş aynı anda katılır ya da ayrılırsa kural reddeder; güncel listeyle bir kez daha denenir.
+    for (var i = 0; ; i++) {
+      final l = await _uyeler();
+      if (l == null || !l.contains(u.uid)) break;
+      try {
         if (l.length > 1) {
-          t.update(_aile, {'members': [for (final x in l) if (x != u.uid) x]});
+          await _aile.update({'members': [for (final x in l) if (x != u.uid) x]});
         } else {
-          t.delete(_aile);
+          await _icerigiSil();
+          await _aile.delete();
         }
-      });
-    } on FirebaseException catch (e) {
-      // İstek yinelenmişse ilki başarılı olmuştur; artık üye değilsek sorun yoktur.
-      if (e.code != 'permission-denied' && e.code != 'not-found') rethrow;
-      await Future<void>.delayed(const Duration(milliseconds: 500));
-      if ((await _uyeler())?.contains(u.uid) ?? false) rethrow;
+        break;
+      } on FirebaseException catch (e) {
+        debugPrint('Aileden ayrılma ${i + 1}. deneme (${l.length} üye): ${e.code}');
+        // İstek yinelenmişse ilki başarılı olmuştur; artık üye değilsek sorun yoktur.
+        await Future<void>.delayed(Duration(milliseconds: 500 * (i + 1)));
+        if (i == 2 && ((await _uyeler())?.contains(u.uid) ?? false)) rethrow;
+        if (i == 2) break;
+      }
     }
     await _f.collection('users').doc(u.uid).delete();
     await _depo.ayar.remove('aileId');
     await _depo.ayar.remove('sonEsitleme');
+    unawaited(ref.read(itmeProvider).planla());
     if (kayitlar.isNotEmpty) await _vt.hepsiniKirlet();
     state = state.kopya(aileId: '', uye: 0);
   }
@@ -376,6 +384,7 @@ class Bulut extends Notifier<BulutDurum> {
     }
     if (yeni.isNotEmpty) ref.read(bildirimProvider).planla();
     state = state.kopya(son: DateTime.now(), hataSil: true);
+    if (kIsWeb) unawaited(ref.read(itmeProvider).webHazirla());
   }
 
   String acikEkran = '';
@@ -446,6 +455,7 @@ class Bulut extends Notifier<BulutDurum> {
         }
         await b.commit().timeout(const Duration(seconds: 30));
         await _vt.temizle(l);
+        unawaited(ref.read(itmeProvider).kayitlardan(l));
         if (l.length < 400) break;
       }
       final foto = await _vt.fotoIslemler();

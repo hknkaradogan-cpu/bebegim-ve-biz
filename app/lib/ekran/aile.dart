@@ -54,10 +54,11 @@ class AileEkrani extends ConsumerWidget {
       body: ListView(padding: const EdgeInsets.fromLTRB(18, 8, 18, 28), children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [kisi(d.ben, true), const Padding(padding: EdgeInsets.only(top: 34), child: Icon(Icons.favorite_rounded, color: Color(0xFFFF9DB8), size: 36)), kisi(d.es, false)]),
         const SizedBox(height: 16),
-        if (b.aileId.isEmpty)
+        // Bağlantı kurulurken, zaten bağlı olan aileye bu öneri gösterilmez.
+        if (b.aileId.isEmpty && (d.ayar.getString('aileId') ?? '').isEmpty)
           Padding(padding: const EdgeInsets.only(bottom: 14), child: Kart(renk: R.maviAcik, onTap: () => sayfa(context, const HesapEkrani()), child: const Row(children: [Icon(Icons.link_rounded, color: R.mavi), SizedBox(width: 12), Expanded(child: Text('Eşinizle ortak kullanmak için hesap açıp davet kodu gönderin.', style: TextStyle(fontWeight: FontWeight.w700)))])))
         else
-          Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(b.hata ?? (b.uye > 1 ? 'Ortak hesap açık · yalnızca ikiniz görebilirsiniz' : 'Eşinizin katılması bekleniyor'), textAlign: TextAlign.center, style: TextStyle(color: b.hata == null ? R.mint : R.turuncu, fontWeight: FontWeight.w700, fontSize: 13.5))),
+          Padding(padding: const EdgeInsets.only(bottom: 14), child: Text(b.hata ?? (b.uye > 1 ? 'Ortak hesap açık · yalnızca ikiniz görebilirsiniz' : b.uye == 0 ? 'Bağlanıyor…' : 'Eşinizin katılması bekleniyor'), textAlign: TextAlign.center, style: TextStyle(color: b.hata == null ? R.mint : R.turuncu, fontWeight: FontWeight.w700, fontSize: 13.5))),
         satir(Icons.chat_bubble_rounded, R.lavantaAcik, R.lavanta, 'Mesajlaşma', sonM == null ? 'İlk mesajı gönderin' : (sonM.metin('metin').isEmpty ? 'Fotoğraf' : sonM.metin('metin')), const MesajEkrani(), rozet: yeni),
         satir(Icons.task_alt_rounded, R.mintAcik, R.mint, 'Görevler', acik('gorev') == 0 ? 'Açık görev yok' : '${acik('gorev')} açık görev', const ListeEkrani('gorev')),
         satir(Icons.shopping_cart_rounded, R.turuncuAcik, R.turuncu, 'Alışveriş listesi', acik('alisveris') == 0 ? 'Liste boş' : '${acik('alisveris')} ürün', const ListeEkrani('alisveris')),
