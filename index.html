@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <base href="/bebegim-ve-biz/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bebeğim ve Biz</title>
+  <meta name="description" content="Anne ve baba için ortak aile ve bebek asistanı">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#FFF8F4">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Bebeğim">
+  <link rel="apple-touch-icon" href="icons/180.png">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    html, body { margin: 0; height: 100%; background: #fff; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+    #acilis, #kur { position: fixed; inset: 0; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; text-align: center; background: linear-gradient(#FFEAF0, #FFF8F4 55%, #EEF3FF); color: #4A3B55; font: 500 18px/1.45 -apple-system, system-ui, sans-serif; }
+    #acilis { transition: opacity .35s; }
+    #acilis img { width: 130px; }
+    #acilis p { color: #7A6A85; }
+    #kur { justify-content: flex-start; overflow: auto; padding-top: max(28px, env(safe-area-inset-top)); }
+    #kur[hidden] { display: none; }
+    #kur img { width: 96px; border-radius: 22px; box-shadow: 0 8px 24px #d9527a33; }
+    #kur h1 { font-size: 27px; line-height: 1.2; margin: 18px 0 6px; color: #C93F68; }
+    #kur ol { text-align: left; padding: 0; margin: 18px 0; list-style: none; max-width: 430px; width: 100%; counter-reset: a; }
+    #kur li { counter-increment: a; background: #fff; border-radius: 20px; padding: 15px 16px 15px 58px; margin: 11px 0; position: relative; }
+    #kur li::before { content: counter(a); position: absolute; left: 14px; top: 13px; width: 31px; height: 31px; border-radius: 50%; background: #D9527A; color: #fff; font-weight: 700; display: grid; place-items: center; }
+    #kur li small { display: block; color: #6D5D78; font-size: 15px; margin-top: 3px; }
+    #kur svg { width: 21px; height: 21px; vertical-align: -4px; }
+    #kur button { font: 600 16px -apple-system, system-ui, sans-serif; color: #6D5D78; background: none; border: 0; padding: 14px 20px; text-decoration: underline; }
+  </style>
+  <script>
+    // ---- iPhone: ses ve video, ilk dokunuşta "açılmış" hazır öğelerle çalınır.
+    // İndirme bittiğinde dokunma anı geçmiş olacağından Safari yeni bir öğeyi başlatmaz.
+    (function () {
+      var asil = document.createElement.bind(document), havuz = { audio: [], video: [] };
+      function doldur() {
+        for (var t in havuz) while (havuz[t].length < 3) { var o = asil(t); o.setAttribute('playsinline', ''); havuz[t].push({ o: o, acik: false }); }
+      }
+      function ac() {
+        doldur();
+        for (var t in havuz) havuz[t].forEach(function (h) { if (!h.acik) { try { h.o.load(); h.acik = true; } catch (_) {} } });
+      }
+      document.createElement = function (ad, s) {
+        var t = String(ad).toLowerCase();
+        if (t === 'audio' || t === 'video') {
+          var i = havuz[t].findIndex(function (h) { return h.acik; });
+          if (i >= 0) return havuz[t].splice(i, 1)[0].o;
+        }
+        return asil(ad, s);
+      };
+      ['touchend', 'pointerup', 'click', 'keydown'].forEach(function (e) { window.addEventListener(e, ac, true); });
+    })();
+
+    window.bbCalan = function (ad) {
+      if ('mediaSession' in navigator && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: ad, artist: 'Bebeğim ve Biz', artwork: [{ src: 'icons/512.png', sizes: '512x512', type: 'image/png' }] });
+    };
+
+    // ---- bildirim
+    var bbUygulama = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+    var bbIos = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    window.bbBildirimDurumu = function () {
+      if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) return 'yok';
+      return { granted: 'acik', denied: 'kapali' }[Notification.permission] || 'sor';
+    };
+    function bbCoz(s) { s = atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)); return Uint8Array.from(s, function (c) { return c.charCodeAt(0); }); }
+    window.bbBildirimAc = async function (k) {
+      if (await Notification.requestPermission() !== 'granted') return '';
+      var r = await navigator.serviceWorker.ready, a = bbCoz(k), s = await r.pushManager.getSubscription();
+      if (s && s.options && s.options.applicationServerKey) {
+        var e = new Uint8Array(s.options.applicationServerKey);
+        if (e.length !== a.length || e.some(function (x, i) { return x !== a[i]; })) { await s.unsubscribe(); s = null; }
+      }
+      s = s || await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: a });
+      var j = s.toJSON();
+      return JSON.stringify({ endpoint: j.endpoint, keys: { p256dh: j.keys.p256dh, auth: j.keys.auth } });
+    };
+
+    // ---- güncelleme: yeni sürüm arkada iner, uygulama bir sonraki açılışta ya da uzun aradan dönüşte yenilenir.
+    if ('serviceWorker' in navigator) {
+      var bbYeni = false, bbGizli = 0, bbVardi = !!navigator.serviceWorker.controller;
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () {});
+      navigator.serviceWorker.addEventListener('controllerchange', function () { if (bbVardi) bbYeni = true; bbVardi = true; });
+      navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && 'h' in e.data && window.bbGit) bbGit(e.data.h); });
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) { bbGizli = Date.now(); return; }
+        if (bbYeni && Date.now() - bbGizli > 10 * 60000) return location.reload();
+        navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update().catch(function () {}); });
+      });
+    }
+    if (navigator.storage && navigator.storage.persist && bbUygulama) navigator.storage.persist().catch(function () {});
+  </script>
+</head>
+<body>
+  <div id="acilis"><img src="icons/amblem.png" alt=""><p id="acilisYazi" role="status">Açılıyor…</p></div>
+  <div id="kur" hidden>
+    <img src="icons/180.png" alt="">
+    <h1>Bebeğim ve Biz’i telefonunuza ekleyin</h1>
+    <div>Uygulama mağazası gerekmez. Bir kez yapılır, sonra ana ekrandaki simgeden açılır.</div>
+    <ol>
+      <li>Safari’de <b>Paylaş</b> <svg viewBox="0 0 24 24" fill="none" stroke="#0A7AFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> düğmesine dokunun.<small>Göremiyorsanız önce ••• düğmesine dokunun. Bu sayfa WhatsApp gibi başka bir uygulamada açıldıysa önce Safari’de açın.</small></li>
+      <li>Listeyi kaydırıp <b>Ana Ekrana Ekle</b>’ye, sonra <b>Ekle</b>’ye dokunun.<small>“Web Uygulaması Olarak Aç” seçeneği görünürse açık kalsın.</small></li>
+      <li>Ana ekrandaki <b>Bebeğim</b> simgesinden açın.<small>Hesabınızı orada açın; burada açılan kayıtlar oraya taşınmaz.</small></li>
+    </ol>
+    <button id="devam" type="button">Şimdilik tarayıcıda dene</button>
+  </div>
+  <script src="flutter_bootstrap.js"></script>
+  <script>
+    (function () {
+      var a = document.getElementById('acilis'), y = document.getElementById('acilisYazi'), k = document.getElementById('kur');
+      function basla() {
+        k.remove();
+        var z = setTimeout(function () { y.textContent = 'İlk açılış biraz sürebilir…'; }, 7000);
+        addEventListener('flutter-first-frame', function () { clearTimeout(z); a.style.opacity = 0; setTimeout(function () { a.remove(); }, 400); });
+        if (!window.bbBasla) return hata();
+        bbBasla().catch(hata);
+      }
+      function hata() {
+        y.innerHTML = 'Uygulama açılamadı. İnternet bağlantınızı kontrol edin.<br><br>';
+        var b = document.createElement('button');
+        b.textContent = 'Yeniden dene';
+        b.style.cssText = 'font:600 17px system-ui;color:#fff;background:#C93F68;border:0;border-radius:18px;padding:14px 26px';
+        b.onclick = function () { location.reload(); };
+        y.appendChild(b);
+      }
+      if (bbIos && !bbUygulama) {
+        k.hidden = false;
+        document.getElementById('devam').onclick = basla;
+      } else basla();
+    })();
+  </script>
+</body>
+</html>
